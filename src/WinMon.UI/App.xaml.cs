@@ -17,6 +17,7 @@ public partial class App : Application
     private MainWindow? _mainWindow;
     private FloatingWidgetWindow? _floatingWidget;
     private TaskbarStripWindow? _taskbarStrip;
+    private GameHudWindow? _gameHud;
     private DispatcherTimer? _fastTimer;
     private DispatcherTimer? _slowTimer;
     private AppConfig _config = new();
@@ -37,10 +38,7 @@ public partial class App : Application
                 await PipeFraming.SendRequestAsync(IpcConstants.UiPipeName, new IpcRequest(IpcCommands.ShowDashboard), 500)
                     .ConfigureAwait(true);
             }
-            catch
-            {
-                // Ignore
-            }
+            catch { }
             Shutdown();
             return;
         }
@@ -68,9 +66,14 @@ public partial class App : Application
         _slowTimer.Start();
 
         var overlaysOnly = e.Args.Any(a => a == "--overlays-only");
+        var noWizard = e.Args.Any(a => a == "--no-wizard");
         if (!overlaysOnly)
         {
             OpenMainWindow();
+            if (!_config.FirstRunCompleted && !noWizard)
+            {
+                await RunSetupWizardAsync().ConfigureAwait(true);
+            }
         }
         else
         {
@@ -150,6 +153,7 @@ public partial class App : Application
             ChangeSkin,
             UpdateConfigAsync,
             RestoreBiosAsync,
+            () => _ = RunSetupWizardAsync(),
             OnMainTabChanged);
 
         _mainWindow.Closed += async (_, _) =>
@@ -184,10 +188,26 @@ public partial class App : Application
         _ = RefreshSlowOnceAsync();
     }
 
+    private async Task RunSetupWizardAsync()
+    {
+        var wiz = new SetupWizardWindow(_config) { Owner = _mainWindow };
+        var applied = wiz.ShowDialog() == true;
+        _config = wiz.ResultConfig;
+        ThemeManager.ApplySkin(_config.Skin);
+        await UpdateConfigAsync(_config).ConfigureAwait(true);
+
+        if (applied && wiz.EnableAutoStart && _client is not null)
+        {
+            await _client.ConfigureAutoStartAsync(true).ConfigureAwait(true);
+        }
+        await RefreshSlowOnceAsync().ConfigureAwait(true);
+    }
+
     private bool HasAnyVisibleSurface()
         => _mainWindow is not null
         || _floatingWidget is not null
-        || _taskbarStrip is not null;
+        || _taskbarStrip is not null
+        || _gameHud is not null;
 
     private void CheckExitIfIdle()
     {
@@ -200,7 +220,7 @@ public partial class App : Application
     private void UpdateFastTimerCadence()
     {
         if (_fastTimer is null) return;
-        var need1Sec = _mainWindow is not null || _floatingWidget is not null || _taskbarStrip is not null;
+        var need1Sec = HasAnyVisibleSurface();
         _fastTimer.Interval = TimeSpan.FromSeconds(need1Sec ? 1 : 2);
     }
 
@@ -218,11 +238,28 @@ public partial class App : Application
         }
 
         _mainWindow?.UpdateFastTelemetry(_lastCore, _lastHw);
-        _floatingWidget?.UpdateTelemetry(_lastCore, _lastHw);
+
+        var isFullscreen = Win32OverlayHelper.IsFullscreenAppActive();
+        if (_floatingWidget is not null)
+        {
+            var hideWidget = isFullscreen && _config.Surfaces.HudMode is "AutoSwitch" or "AutoHideWidget";
+            _floatingWidget.Visibility = hideWidget ? Visibility.Hidden : Visibility.Visible;
+            if (!hideWidget)
+                _floatingWidget.UpdateTelemetry(_lastCore, _lastHw);
+        }
+
         if (_taskbarStrip is not null)
         {
             _taskbarStrip.SyncPosition();
             _taskbarStrip.UpdateTelemetry(_lastCore);
+        }
+
+        if (_gameHud is not null)
+        {
+            var showHud = _config.Surfaces.HudMode == "Manual" || (_config.Surfaces.HudMode == "AutoSwitch" && isFullscreen);
+            _gameHud.Visibility = showHud ? Visibility.Visible : Visibility.Hidden;
+            if (showHud)
+                _gameHud.UpdateTelemetry(_lastCore, _lastHw);
         }
     }
 
@@ -240,41 +277,45 @@ public partial class App : Application
 
         if (_mainWindow is null) return;
 
-        if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.Overview)
+        switch (_mainWindow.ActiveTab)
         {
-            var coreDetails = await _client.GetCoreDetailsAsync().ConfigureAwait(true);
-            if (coreDetails is not null)
-                _mainWindow?.UpdateCoreDetails(coreDetails);
-        }
-        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.Hardware)
-        {
-            var hwDetails = await _client.GetHardwareDetailsAsync().ConfigureAwait(true);
-            if (hwDetails is not null)
-                _mainWindow?.UpdateHardwareDetails(hwDetails);
-        }
-        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.ProcessNet)
-        {
-            var procDetails = await _client.GetProcessNetDetailsAsync().ConfigureAwait(true);
-            if (procDetails is not null)
-                _mainWindow?.UpdateProcessNetDetails(procDetails);
-        }
-        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.Activity)
-        {
-            var actDetails = await _client.GetActivityDetailsAsync().ConfigureAwait(true);
-            if (actDetails is not null)
-                _mainWindow?.UpdateActivityDetails(actDetails);
-        }
-        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.SystemInfo)
-        {
-            var sysDetails = await _client.GetSystemInfoDetailsAsync().ConfigureAwait(true);
-            if (sysDetails is not null)
-                _mainWindow?.UpdateSystemInfoDetails(sysDetails);
-        }
-        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.NetProbe)
-        {
-            var netDetails = await _client.GetNetProbeDetailsAsync().ConfigureAwait(true);
-            if (netDetails is not null)
-                _mainWindow?.UpdateNetProbeDetails(netDetails);
+            case Views.MainWindow.TabKind.Overview:
+                var coreDetails = await _client.GetCoreDetailsAsync().ConfigureAwait(true);
+                if (coreDetails is not null) _mainWindow?.UpdateCoreDetails(coreDetails);
+                break;
+
+            case Views.MainWindow.TabKind.Hardware:
+                var hwDetails = await _client.GetHardwareDetailsAsync().ConfigureAwait(true);
+                if (hwDetails is not null) _mainWindow?.UpdateHardwareDetails(hwDetails);
+                break;
+
+            case Views.MainWindow.TabKind.ProcessNet:
+                var procDetails = await _client.GetProcessNetDetailsAsync().ConfigureAwait(true);
+                if (procDetails is not null) _mainWindow?.UpdateProcessNetDetails(procDetails);
+                break;
+
+            case Views.MainWindow.TabKind.Activity:
+                var actDetails = await _client.GetActivityDetailsAsync().ConfigureAwait(true);
+                if (actDetails is not null) _mainWindow?.UpdateActivityDetails(actDetails);
+                break;
+
+            case Views.MainWindow.TabKind.SystemInfo:
+                var sysDetails = await _client.GetSystemInfoDetailsAsync().ConfigureAwait(true);
+                if (sysDetails is not null) _mainWindow?.UpdateSystemInfoDetails(sysDetails);
+                break;
+
+            case Views.MainWindow.TabKind.NetProbe:
+                var netDetails = await _client.GetNetProbeDetailsAsync().ConfigureAwait(true);
+                if (netDetails is not null) _mainWindow?.UpdateNetProbeDetails(netDetails);
+                break;
+
+            case Views.MainWindow.TabKind.History:
+                if (_mainWindow is not null) await _mainWindow.RefreshHistoryAsync().ConfigureAwait(true);
+                break;
+
+            case Views.MainWindow.TabKind.Alerts:
+                if (_mainWindow is not null) await _mainWindow.RefreshAlertsAsync().ConfigureAwait(true);
+                break;
         }
     }
 
@@ -370,6 +411,24 @@ public partial class App : Application
             _taskbarStrip = null;
         }
 
+        if (surfaces.ShowGameHud)
+        {
+            if (_gameHud is null)
+            {
+                _gameHud = new GameHudWindow(surfaces);
+                _gameHud.Show();
+            }
+            else
+            {
+                _gameHud.ApplyConfig(surfaces);
+            }
+        }
+        else if (_gameHud is not null)
+        {
+            _gameHud.Close();
+            _gameHud = null;
+        }
+
         UpdateFastTimerCadence();
     }
 
@@ -382,6 +441,7 @@ public partial class App : Application
         _uiPipeCts?.Cancel();
         _floatingWidget?.Close();
         _taskbarStrip?.Close();
+        _gameHud?.Close();
         _mainWindow?.Close();
         _client?.Dispose();
         _singleInstanceMutex?.Dispose();

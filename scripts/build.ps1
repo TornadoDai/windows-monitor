@@ -31,6 +31,9 @@ $projects = @(
     'WinMon.Workers.Activity',
     'WinMon.Workers.System',
     'WinMon.Workers.NetProbe',
+    'WinMon.Workers.Telemetry',
+    'WinMon.Workers.Automation',
+    'WinMon.Workers.WebMirror',
     'WinMon.UI'
 )
 

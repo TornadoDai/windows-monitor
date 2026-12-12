@@ -38,6 +38,7 @@ public partial class ModulesPage : UserControl
         ChkTray.IsChecked = _surfaceConfig.ShowTray;
         ChkWidget.IsChecked = _surfaceConfig.ShowFloatingWidget;
         ChkTaskbar.IsChecked = _surfaceConfig.ShowTaskbarStrip;
+        ChkHud.IsChecked = _surfaceConfig.ShowGameHud;
 
         using var self = Process.GetCurrentProcess();
         self.Refresh();
@@ -61,7 +62,7 @@ public partial class ModulesPage : UserControl
 
             var (title, scope) = GetModuleLabel(m.ModuleId);
             var adminTag = desc.RequiresAdmin ? "需管理员权限" : "标准权限";
-            var milestoneTag = desc.ImplementedMilestone <= 1 ? adminTag : $"里程碑 {desc.ImplementedMilestone}";
+            var milestoneTag = adminTag;
             var stateText = m.State switch
             {
                 ModuleState.Running => "运行中",
@@ -81,7 +82,7 @@ public partial class ModulesPage : UserControl
                 m.WorkingSetBytes > 0 ? FormatHelper.FormatMegabytes(m.WorkingSetBytes) : "0 MB",
                 m.Pid > 0 ? $"{m.CpuPercent:F1}%" : "--",
                 m.Enabled,
-                desc.ImplementedMilestone <= 2));
+                desc.ImplementedMilestone <= 3));
         }
 
         TxtTotalMem.Text = FormatHelper.FormatMegabytes(totalBytes);
@@ -124,6 +125,7 @@ public partial class ModulesPage : UserControl
         _surfaceConfig.ShowTray = ChkTray.IsChecked == true;
         _surfaceConfig.ShowFloatingWidget = ChkWidget.IsChecked == true;
         _surfaceConfig.ShowTaskbarStrip = ChkTaskbar.IsChecked == true;
+        _surfaceConfig.ShowGameHud = ChkHud.IsChecked == true;
         _onSurfaceChanged(_surfaceConfig);
     }
 }

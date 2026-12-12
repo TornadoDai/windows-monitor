@@ -18,6 +18,8 @@ public partial class MainWindow : Window
         Activity,
         SystemInfo,
         NetProbe,
+        History,
+        Alerts,
         Modules,
         Settings
     }
@@ -28,6 +30,8 @@ public partial class MainWindow : Window
     private readonly ActivityPage _activityPage;
     private readonly SystemPage _systemPage;
     private readonly NetProbePage _netProbePage;
+    private readonly HistoryPage _historyPage;
+    private readonly AlertsPage _alertsPage;
     private readonly ModulesPage _modulesPage;
     private readonly SettingsPage _settingsPage;
     private readonly Action<TabKind> _onTabChanged;
@@ -41,6 +45,7 @@ public partial class MainWindow : Window
         Action<SkinId> onSkinChanged,
         Func<AppConfig, Task> onConfigUpdated,
         Func<Task> onRestoreBios,
+        Action onRunWizard,
         Action<TabKind> onTabChanged)
     {
         InitializeComponent();
@@ -52,8 +57,10 @@ public partial class MainWindow : Window
         _activityPage = new ActivityPage(onToggleModule);
         _systemPage = new SystemPage(onToggleModule, client);
         _netProbePage = new NetProbePage(onToggleModule, onConfigUpdated, client);
+        _historyPage = new HistoryPage(onToggleModule, client);
+        _alertsPage = new AlertsPage(onToggleModule, onConfigUpdated, client);
         _modulesPage = new ModulesPage(onToggleModule, onSurfaceChanged);
-        _settingsPage = new SettingsPage(onSkinChanged, cfg => _ = onConfigUpdated(cfg));
+        _settingsPage = new SettingsPage(client, onSkinChanged, cfg => _ = onConfigUpdated(cfg), onRunWizard);
 
         PageHost.Content = _overviewPage;
         UpdateSidebarMeta(ThemeManager.CurrentSkin);
@@ -95,6 +102,9 @@ public partial class MainWindow : Window
         _systemPage.SetModuleEnabled(IsOn(ModuleId.SystemInfo));
         _netProbePage.SetModuleEnabled(IsOn(ModuleId.NetProbe));
         _netProbePage.BindConfig(state.Config);
+        _historyPage.SetModuleEnabled(IsOn(ModuleId.Telemetry));
+        _alertsPage.SetModuleEnabled(IsOn(ModuleId.Automation));
+        _alertsPage.BindConfig(state.Config);
 
         if (ActiveTab == TabKind.Modules)
         {
@@ -112,6 +122,8 @@ public partial class MainWindow : Window
     public void UpdateActivityDetails(ActivityDetailsDto details) => _activityPage.UpdateDetails(details);
     public void UpdateSystemInfoDetails(SystemInfoDetailsDto details) => _systemPage.UpdateDetails(details);
     public void UpdateNetProbeDetails(NetProbeDetailsDto details) => _netProbePage.UpdateDetails(details);
+    public Task RefreshHistoryAsync() => _historyPage.RefreshAsync();
+    public Task RefreshAlertsAsync() => _alertsPage.RefreshLogsAsync();
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
@@ -123,6 +135,8 @@ public partial class MainWindow : Window
         else if (ReferenceEquals(sender, NavActivity)) { ActiveTab = TabKind.Activity; PageHost.Content = _activityPage; }
         else if (ReferenceEquals(sender, NavSystem)) { ActiveTab = TabKind.SystemInfo; PageHost.Content = _systemPage; }
         else if (ReferenceEquals(sender, NavNetProbe)) { ActiveTab = TabKind.NetProbe; PageHost.Content = _netProbePage; }
+        else if (ReferenceEquals(sender, NavHistory)) { ActiveTab = TabKind.History; PageHost.Content = _historyPage; }
+        else if (ReferenceEquals(sender, NavAlerts)) { ActiveTab = TabKind.Alerts; PageHost.Content = _alertsPage; }
         else if (ReferenceEquals(sender, NavModules)) { ActiveTab = TabKind.Modules; PageHost.Content = _modulesPage; }
         else if (ReferenceEquals(sender, NavSettings)) { ActiveTab = TabKind.Settings; PageHost.Content = _settingsPage; }
 

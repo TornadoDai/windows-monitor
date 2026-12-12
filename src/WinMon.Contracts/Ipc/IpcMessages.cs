@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using WinMon.Contracts.Audit;
+using WinMon.Contracts.Automation;
 using WinMon.Contracts.Config;
 using WinMon.Contracts.Hardware;
 using WinMon.Contracts.Modules;
@@ -52,6 +53,21 @@ public static class IpcCommands
 
     // M2: Audit
     public const string GetAuditLogs = "GetAuditLogs";
+
+    // M3: Telemetry
+    public const string QueryTelemetryHistory = "QueryTelemetryHistory";
+    public const string ExportTelemetry = "ExportTelemetry";
+    public const string TriggerTelemetryRollup = "TriggerTelemetryRollup";
+
+    // M3: Automation
+    public const string GetAlertEvents = "GetAlertEvents";
+    public const string SimulateAlertMetric = "SimulateAlertMetric";
+    public const string TestWebhook = "TestWebhook";
+
+    // M3: WebMirror & Setup
+    public const string GetWebMirrorStatus = "GetWebMirrorStatus";
+    public const string RegenerateWebMirrorToken = "RegenerateWebMirrorToken";
+    public const string ConfigureAutoStart = "ConfigureAutoStart";
 }
 
 public sealed record IpcRequest(string Command, string? PayloadJson = null);
@@ -310,11 +326,63 @@ public sealed record UpdateNetProbeTargetsRequest(List<NetProbeTargetConfig> Tar
 
 public sealed record AuditLogListDto(IReadOnlyList<AuditEntryDto> Entries);
 
+public sealed record TelemetryPointDto(
+    long TimestampUtcSec,
+    double AvgValue,
+    double MinValue,
+    double MaxValue);
+
+public sealed record TelemetryHistoryRequest(
+    string MetricKey,
+    string Granularity,
+    long FromUtcSec,
+    long ToUtcSec);
+
+public sealed record TelemetryHistoryResponse(
+    string MetricKey,
+    string Granularity,
+    IReadOnlyList<TelemetryPointDto> Points);
+
+public sealed record ExportTelemetryRequest(
+    string Format,
+    string OutputPath,
+    long FromUtcSec,
+    long ToUtcSec);
+
+public sealed record ExportTelemetryResponse(
+    string OutputPath,
+    int RowCount);
+
+public sealed record AlertEventDto(
+    long TimestampUtcMs,
+    string RuleId,
+    string RuleName,
+    string Severity,
+    string MetricKey,
+    double ObservedValue,
+    double ThresholdValue,
+    string ActionsTaken);
+
+public sealed record AlertEventListDto(IReadOnlyList<AlertEventDto> Events);
+
+public sealed record SimulateAlertMetricRequest(string MetricKey, double Value, int DurationMs);
+
+public sealed record WebMirrorStatusDto(
+    bool Listening,
+    string ListenUrl,
+    string AccessToken,
+    int ActiveClients);
+
+public sealed record ConfigureAutoStartRequest(bool Enable);
+
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = false)]
 [JsonSerializable(typeof(AppConfig))]
 [JsonSerializable(typeof(FanControlConfig))]
+[JsonSerializable(typeof(TelemetryConfig))]
+[JsonSerializable(typeof(AutomationConfig))]
+[JsonSerializable(typeof(WebMirrorConfig))]
 [JsonSerializable(typeof(IpcRequest))]
 [JsonSerializable(typeof(IpcResponse))]
 [JsonSerializable(typeof(SetModuleEnabledRequest))]
@@ -344,6 +412,15 @@ public sealed record AuditLogListDto(IReadOnlyList<AuditEntryDto> Entries);
 [JsonSerializable(typeof(UpdateNetProbeTargetsRequest))]
 [JsonSerializable(typeof(AuditEntryDto))]
 [JsonSerializable(typeof(AuditLogListDto))]
+[JsonSerializable(typeof(TelemetryHistoryRequest))]
+[JsonSerializable(typeof(TelemetryHistoryResponse))]
+[JsonSerializable(typeof(ExportTelemetryRequest))]
+[JsonSerializable(typeof(ExportTelemetryResponse))]
+[JsonSerializable(typeof(AlertEventDto))]
+[JsonSerializable(typeof(AlertEventListDto))]
+[JsonSerializable(typeof(SimulateAlertMetricRequest))]
+[JsonSerializable(typeof(WebMirrorStatusDto))]
+[JsonSerializable(typeof(ConfigureAutoStartRequest))]
 public sealed partial class WinMonJsonContext : JsonSerializerContext
 {
 }

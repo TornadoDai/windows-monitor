@@ -8,6 +8,8 @@
     <sys:String x:Key="StrNavActivity">Activity</sys:String>
     <sys:String x:Key="StrNavSystem">System</sys:String>
     <sys:String x:Key="StrNavNetProbe">Net Probe</sys:String>
+    <sys:String x:Key="StrNavHistory">History</sys:String>
+    <sys:String x:Key="StrNavAlerts">Alerts</sys:String>
     <sys:String x:Key="StrNavModules">Modules</sys:String>
     <sys:String x:Key="StrNavSettings">Settings</sys:String>
 

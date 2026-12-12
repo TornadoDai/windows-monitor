@@ -56,8 +56,8 @@
                         </Border>
                         <Border Style="{StaticResource InnerWellStyle}" Margin="6,0,0,0">
                             <Grid>
-                                <TextBlock Text="游戏 HUD (M3)" FontSize="14" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                                <CheckBox x:Name="ChkHud" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" IsEnabled="False" />
+                                <TextBlock Text="游戏 HUD" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                <CheckBox x:Name="ChkHud" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="SurfaceToggle_Click" />
                             </Grid>
                         </Border>
                     </UniformGrid>

@@ -152,7 +152,44 @@ public sealed class SupervisorClient : IDisposable
     public Task<IpcResponse> UpdateNetProbeTargetsAsync(List<NetProbeTargetConfig> targets)
         => SendRawAsync(IpcCommands.UpdateNetProbeTargets, JsonSerializer.Serialize(new UpdateNetProbeTargetsRequest(targets), WinMonJsonContext.Default.UpdateNetProbeTargetsRequest), 2500);
 
+    public Task<TelemetryHistoryResponse?> QueryTelemetryHistoryAsync(TelemetryHistoryRequest req)
+        => QueryWithPayloadAsync(IpcCommands.QueryTelemetryHistory, JsonSerializer.Serialize(req, WinMonJsonContext.Default.TelemetryHistoryRequest), WinMonJsonContext.Default.TelemetryHistoryResponse, 3000);
+
+    public Task<ExportTelemetryResponse?> ExportTelemetryAsync(ExportTelemetryRequest req)
+        => QueryWithPayloadAsync(IpcCommands.ExportTelemetry, JsonSerializer.Serialize(req, WinMonJsonContext.Default.ExportTelemetryRequest), WinMonJsonContext.Default.ExportTelemetryResponse, 5000);
+
+    public Task<IpcResponse> TriggerTelemetryRollupAsync()
+        => SendRawAsync(IpcCommands.TriggerTelemetryRollup, null, 3000);
+
+    public Task<AlertEventListDto?> GetAlertEventsAsync()
+        => QueryAsync(IpcCommands.GetAlertEvents, WinMonJsonContext.Default.AlertEventListDto, 1500, CancellationToken.None);
+
+    public Task<AuditLogListDto?> GetAuditLogsAsync()
+        => QueryAsync(IpcCommands.GetAuditLogs, WinMonJsonContext.Default.AuditLogListDto, 1500, CancellationToken.None);
+
+    public Task<IpcResponse> TestWebhookAsync()
+        => SendRawAsync(IpcCommands.TestWebhook, null, 5000);
+
+    public Task<WebMirrorStatusDto?> GetWebMirrorStatusAsync()
+        => QueryAsync(IpcCommands.GetWebMirrorStatus, WinMonJsonContext.Default.WebMirrorStatusDto, 1500, CancellationToken.None);
+
+    public Task<IpcResponse> RegenerateWebMirrorTokenAsync()
+        => SendRawAsync(IpcCommands.RegenerateWebMirrorToken, null, 4000);
+
+    public Task<IpcResponse> ConfigureAutoStartAsync(bool enable)
+        => SendRawAsync(IpcCommands.ConfigureAutoStart, JsonSerializer.Serialize(new ConfigureAutoStartRequest(enable), WinMonJsonContext.Default.ConfigureAutoStartRequest), 5000);
+
     public Task ShutdownSupervisorAsync() => SendRawAsync(IpcCommands.ShutdownAll, null, 1000);
+
+    private static async Task<T?> QueryWithPayloadAsync<T>(string command, string payloadJson, JsonTypeInfo<T> typeInfo, int timeoutMs)
+    {
+        var resp = await SendRawAsync(command, payloadJson, timeoutMs).ConfigureAwait(false);
+        if (resp.Success && !string.IsNullOrEmpty(resp.PayloadJson))
+        {
+            return JsonSerializer.Deserialize(resp.PayloadJson, typeInfo);
+        }
+        return default;
+    }
 
     private static async Task<T?> QueryAsync<T>(string command, JsonTypeInfo<T> typeInfo, int timeoutMs, CancellationToken ct)
     {

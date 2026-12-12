@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using System.Text.Json;
+using WinMon.Contracts.Automation;
 using WinMon.Contracts.Hardware;
 using WinMon.Contracts.Ipc;
 using WinMon.Contracts.Modules;
@@ -24,6 +26,8 @@ public sealed class SurfaceConfig
     public bool ShowFloatingWidget { get; set; } = false;
     public bool ShowTaskbarStrip { get; set; } = false;
     public bool ShowGameHud { get; set; } = false;
+    public string HudMode { get; set; } = "AutoSwitch";
+    public string HudCorner { get; set; } = "TopRight";
     public double WidgetX { get; set; } = -1;
     public double WidgetY { get; set; } = -1;
     public bool WidgetLocked { get; set; } = false;
@@ -46,17 +50,47 @@ public sealed class NetProbeTargetConfig
     public int Port { get; set; } = 443;
 }
 
+public sealed class TelemetryConfig
+{
+    public bool SqliteEnabled { get; set; } = true;
+    public int FlushIntervalSeconds { get; set; } = 10;
+    public int RawRetentionHours { get; set; } = 24;
+    public int Rollup1mRetentionDays { get; set; } = 30;
+    public bool PrometheusEnabled { get; set; } = true;
+    public string PrometheusBindAddress { get; set; } = "127.0.0.1";
+    public int PrometheusPort { get; set; } = 9188;
+    public bool InfluxEnabled { get; set; } = false;
+    public string InfluxUrl { get; set; } = string.Empty;
+    public string InfluxOrg { get; set; } = string.Empty;
+    public string InfluxBucket { get; set; } = "winmon";
+    public string InfluxToken { get; set; } = string.Empty;
+}
+
+public sealed class WebMirrorConfig
+{
+    public string BindAddress { get; set; } = "0.0.0.0";
+    public int Port { get; set; } = 9200;
+    public string AccessToken { get; set; } = GenerateToken();
+
+    public static string GenerateToken()
+        => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
+}
+
 public sealed class AppConfig
 {
-    public int Version { get; set; } = 2;
+    public int Version { get; set; } = 3;
     public SkinId Skin { get; set; } = SkinId.PrecisionDark;
     public string Language { get; set; } = "zh-CN";
+    public bool FirstRunCompleted { get; set; } = false;
     public bool AdaptiveBackgroundThrottle { get; set; } = true;
     public SurfaceConfig Surfaces { get; set; } = new();
     public Dictionary<ModuleId, ModuleUserConfig> Modules { get; set; } = CreateDefaultModules();
     public FanControlConfig FanControl { get; set; } = new();
     public ActivityConfig Activity { get; set; } = new();
     public List<NetProbeTargetConfig> NetProbeTargets { get; set; } = CreateDefaultProbeTargets();
+    public TelemetryConfig Telemetry { get; set; } = new();
+    public AutomationConfig Automation { get; set; } = new();
+    public WebMirrorConfig WebMirror { get; set; } = new();
 
     public static List<NetProbeTargetConfig> CreateDefaultProbeTargets() =>
     [
@@ -149,6 +183,15 @@ public static class ConfigStore
         config.FanControl.Profiles ??= FanControlConfig.CreateDefaultProfiles();
         config.Activity ??= new ActivityConfig();
         config.NetProbeTargets ??= AppConfig.CreateDefaultProbeTargets();
+        config.Telemetry ??= new TelemetryConfig();
+        config.Automation ??= new AutomationConfig();
+        config.Automation.Webhook ??= new WebhookConfig();
+        config.Automation.Rules ??= AutomationConfig.CreateDefaultRules();
+        config.WebMirror ??= new WebMirrorConfig();
+        if (string.IsNullOrWhiteSpace(config.WebMirror.AccessToken))
+        {
+            config.WebMirror.AccessToken = WebMirrorConfig.GenerateToken();
+        }
         foreach (var item in ModuleCatalog.All)
         {
             if (!config.Modules.ContainsKey(item.Id))

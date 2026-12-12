@@ -1,0 +1,59 @@
+<Window x:Class="WinMon.UI.Views.SetupWizardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="初始化配置向导"
+        Width="520"
+        Height="440"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        Background="{DynamicResource BrushStep1}"
+        Foreground="{DynamicResource BrushStep12}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Padding="20">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="Windows 监视器初始化向导" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,14" />
+
+            <StackPanel Grid.Row="1">
+                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12" Padding="14">
+                    <StackPanel>
+                        <TextBlock Text="1. 默认启用模块" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,8" />
+                        <CheckBox x:Name="ChkCorePerf" Content="核心性能监控" IsChecked="True" IsEnabled="False" Foreground="{DynamicResource BrushStep12}" FontSize="12" Margin="0,0,0,6" />
+                        <CheckBox x:Name="ChkHardware" Content="硬件温度与风扇传感器" Foreground="{DynamicResource BrushStep12}" FontSize="12" Margin="0,0,0,6" />
+                        <CheckBox x:Name="ChkTelemetry" Content="SQLite 历史归档与 Prometheus 指标" Foreground="{DynamicResource BrushStep12}" FontSize="12" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12" Padding="14">
+                    <StackPanel>
+                        <TextBlock Text="2. 开机自启与权限" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,8" />
+                        <CheckBox x:Name="ChkAutoStart" Content="创建计划任务以静默提权方式开机自启" Foreground="{DynamicResource BrushStep12}" FontSize="12" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource FlatCardStyle}" Padding="14">
+                    <StackPanel>
+                        <TextBlock Text="3. 默认界面皮肤" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,8" />
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="RadPrecisionDark" Content="精密深色" IsChecked="True" Foreground="{DynamicResource BrushStep12}" FontSize="12" Margin="0,0,16,0" />
+                            <RadioButton x:Name="RadCyberCockpit" Content="赛博监控舱" Foreground="{DynamicResource BrushStep12}" FontSize="12" Margin="0,0,16,0" />
+                            <RadioButton x:Name="RadPrecisionLight" Content="精密浅色" Foreground="{DynamicResource BrushStep12}" FontSize="12" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="跳过" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,0" Click="BtnSkip_Click" />
+                <Button Content="完成并应用" Style="{StaticResource PrimaryButtonStyle}" Click="BtnApply_Click" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

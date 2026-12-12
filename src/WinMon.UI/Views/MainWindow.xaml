@@ -59,6 +59,8 @@
                             <RadioButton x:Name="NavActivity" Content="{DynamicResource StrNavActivity}" Style="{StaticResource NavRadioStyle}" Checked="Nav_Checked" />
                             <RadioButton x:Name="NavSystem" Content="{DynamicResource StrNavSystem}" Style="{StaticResource NavRadioStyle}" Checked="Nav_Checked" />
                             <RadioButton x:Name="NavNetProbe" Content="{DynamicResource StrNavNetProbe}" Style="{StaticResource NavRadioStyle}" Checked="Nav_Checked" />
+                            <RadioButton x:Name="NavHistory" Content="{DynamicResource StrNavHistory}" Style="{StaticResource NavRadioStyle}" Checked="Nav_Checked" />
+                            <RadioButton x:Name="NavAlerts" Content="{DynamicResource StrNavAlerts}" Style="{StaticResource NavRadioStyle}" Checked="Nav_Checked" />
                             <RadioButton x:Name="NavModules" Content="{DynamicResource StrNavModules}" Style="{StaticResource NavRadioStyle}" Checked="Nav_Checked" />
                             <RadioButton x:Name="NavSettings" Content="{DynamicResource StrNavSettings}" Style="{StaticResource NavRadioStyle}" Checked="Nav_Checked" />
                         </StackPanel>

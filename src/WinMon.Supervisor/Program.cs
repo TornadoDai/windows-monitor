@@ -71,8 +71,8 @@ public static class Program
             {
                 await manager.MonitorTickAsync(cts.Token).ConfigureAwait(false);
                 tickCount++;
-                // Trim WorkingSet after startup JIT settles (~4s) and every ~20s
-                if (tickCount == 4 || tickCount % 20 == 0)
+                // Trim WorkingSet after startup JIT settles (~4s) and every ~10s
+                if (tickCount == 4 || tickCount % 10 == 0)
                 {
                     MemoryTrimHelper.TrimCurrentProcessWorkingSet();
                 }
@@ -109,7 +109,11 @@ public static class Program
                     var status = await manager.SetModuleEnabledAsync(body.ModuleId, body.Enabled, ct).ConfigureAwait(false);
                     if (!body.Enabled)
                     {
-                        MemoryTrimHelper.TrimCurrentProcessWorkingSet();
+                        _ = Task.Run(async () =>
+                        {
+                            await Task.Delay(500).ConfigureAwait(false);
+                            MemoryTrimHelper.TrimCurrentProcessWorkingSet();
+                        });
                     }
                     return IpcResponse.Ok(JsonSerializer.Serialize(status, WinMonJsonContext.Default.ModuleStatusDto));
                 }
@@ -171,6 +175,35 @@ public static class Program
                 case IpcCommands.GetNetProbeDetails:
                 case IpcCommands.UpdateNetProbeTargets:
                     return await manager.ProxyToWorkerAsync(ModuleId.NetProbe, req, ct).ConfigureAwait(false);
+
+                case IpcCommands.QueryTelemetryHistory:
+                case IpcCommands.ExportTelemetry:
+                case IpcCommands.TriggerTelemetryRollup:
+                    return await manager.ProxyToWorkerAsync(ModuleId.Telemetry, req, ct).ConfigureAwait(false);
+
+                case IpcCommands.GetAlertEvents:
+                case IpcCommands.SimulateAlertMetric:
+                case IpcCommands.TestWebhook:
+                    return await manager.ProxyToWorkerAsync(ModuleId.Automation, req, ct).ConfigureAwait(false);
+
+                case IpcCommands.GetWebMirrorStatus:
+                    return await manager.ProxyToWorkerAsync(ModuleId.WebMirror, req, ct).ConfigureAwait(false);
+
+                case IpcCommands.RegenerateWebMirrorToken:
+                {
+                    var token = await manager.RegenerateWebMirrorTokenAsync(ct).ConfigureAwait(false);
+                    return IpcResponse.Ok(token);
+                }
+
+                case IpcCommands.ConfigureAutoStart:
+                {
+                    var body = string.IsNullOrEmpty(req.PayloadJson)
+                        ? null
+                        : JsonSerializer.Deserialize(req.PayloadJson, WinMonJsonContext.Default.ConfigureAutoStartRequest);
+                    if (body is null) return IpcResponse.Fail("无效请求");
+                    var ok = ConfigureScheduledAutoStart(body.Enable, out var err);
+                    return ok ? IpcResponse.Ok() : IpcResponse.Fail(err);
+                }
 
                 case IpcCommands.GetAuditLogs:
                 {
@@ -255,6 +288,41 @@ public static class Program
         catch
         {
             // UI not running
+        }
+    }
+
+    private static bool ConfigureScheduledAutoStart(bool enable, out string error)
+    {
+        error = string.Empty;
+        const string taskName = "WindowsMonitor_AutoStart";
+        var supExe = Path.Combine(AppContext.BaseDirectory, "WinMon.Supervisor.exe");
+
+        var args = enable
+            ? $"/Create /F /TN \"{taskName}\" /SC ONLOGON /TR \"\\\"{supExe}\\\"\" /RL HIGHEST"
+            : $"/Delete /F /TN \"{taskName}\"";
+
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo
+            {
+                FileName = "schtasks.exe",
+                Arguments = args,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            });
+            p?.WaitForExit(5000);
+            var ok = p is { ExitCode: 0 } || (!enable && p is { ExitCode: 1 });
+            if (!ok) error = "计划任务配置失败，请确认管理员权限";
+            WinMon.Contracts.Audit.AuditTrail.Record("user", "autostart_config", taskName, $"Enable={enable}", ok ? "success" : "failed");
+            return ok;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            WinMon.Contracts.Audit.AuditTrail.Record("user", "autostart_config", taskName, ex.Message, "failed");
+            return false;
         }
     }
 }

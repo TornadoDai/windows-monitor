@@ -151,6 +151,24 @@ public sealed class ModuleManager : IAsyncDisposable
         }
     }
 
+    public async Task<string> RegenerateWebMirrorTokenAsync(CancellationToken ct = default)
+    {
+        var newToken = WebMirrorConfig.GenerateToken();
+        lock (_configLock)
+        {
+            _config.WebMirror.AccessToken = newToken;
+            ConfigStore.Save(_config, _configPath);
+        }
+
+        if (_entries[ModuleId.WebMirror].Enabled)
+        {
+            await SetModuleEnabledAsync(ModuleId.WebMirror, false, ct).ConfigureAwait(false);
+            await SetModuleEnabledAsync(ModuleId.WebMirror, true, ct).ConfigureAwait(false);
+        }
+
+        return newToken;
+    }
+
     public SystemStateDto GetSystemState()
     {
         var list = new List<ModuleStatusDto>(_entries.Count);

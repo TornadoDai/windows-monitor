@@ -18,29 +18,41 @@
                 </StackPanel>
             </Border>
 
-            <!-- Sampling & Power Efficiency -->
+            <!-- Sampling, Auto-start & Wizard -->
             <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="采集与低占用策略" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                    <TextBlock Text="运行、权限与自启" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
                     <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8">
                         <Grid>
                             <TextBlock Text="主窗口关闭后后台自动降频" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
                             <CheckBox x:Name="ChkAdaptiveThrottle" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="OptionChanged_Click" />
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8">
+                        <Grid>
+                            <TextBlock Text="计划任务静默提权开机自启" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="启用自启" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" Click="BtnEnableAutoStart_Click" />
+                                <Button Content="取消自启" Style="{StaticResource ActionButtonStyle}" Click="BtnDisableAutoStart_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                     <Border Style="{StaticResource InnerWellStyle}">
                         <Grid>
-                            <TextBlock Text="以管理员权限重启以解锁全部硬件传感器" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                            <Button x:Name="BtnElevate" Content="提权重启" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right" Click="BtnElevate_Click" />
+                            <TextBlock x:Name="TxtSettingsMsg" Text="权限与初始化" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="打开配置向导" Style="{StaticResource ActionButtonStyle}" Margin="0,0,6,0" Click="BtnRunWizard_Click" />
+                                <Button x:Name="BtnElevate" Content="提权重启" Style="{StaticResource PrimaryButtonStyle}" Click="BtnElevate_Click" />
+                            </StackPanel>
                         </Grid>
                     </Border>
                 </StackPanel>
             </Border>
 
-            <!-- Floating Widget & Taskbar Strip -->
-            <Border Style="{StaticResource FlatCardStyle}">
+            <!-- Floating Widget, Taskbar Strip & Game HUD -->
+            <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="悬浮窗与任务栏条选项" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                    <TextBlock Text="悬浮窗、任务栏与游戏 HUD" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
                     <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8">
                         <Grid>
                             <TextBlock Text="锁定桌面悬浮窗位置" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
@@ -53,6 +65,16 @@
                             <CheckBox x:Name="ChkWidgetClickThrough" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="OptionChanged_Click" />
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8">
+                        <Grid>
+                            <TextBlock Text="全屏游戏 HUD 模式 (建议无边框窗口)" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="CmbHudMode" Width="170" FontSize="12" HorizontalAlignment="Right" SelectionChanged="HudOption_Changed">
+                                <ComboBoxItem Content="AutoSwitch" />
+                                <ComboBoxItem Content="AutoHideWidget" />
+                                <ComboBoxItem Content="Manual" />
+                            </ComboBox>
+                        </Grid>
+                    </Border>
                     <Border Style="{StaticResource InnerWellStyle}">
                         <Grid>
                             <TextBlock Text="任务栏监控条水平微调 (px)" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
@@ -62,6 +84,48 @@
                                 <Button Content="+20" Style="{StaticResource ActionButtonStyle}" Click="BtnTaskbarRight_Click" Margin="6,0,0,0" />
                             </StackPanel>
                         </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Telemetry TSDB & LAN WebMirror -->
+            <Border Style="{StaticResource FlatCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="外部时序库与局域网 Web 镜像" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8">
+                        <Grid>
+                            <TextBlock Text="Prometheus /metrics 端点 (127.0.0.1:9188)" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                            <CheckBox x:Name="ChkPrometheus" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="OptionChanged_Click" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8">
+                        <Grid>
+                            <StackPanel>
+                                <TextBlock Text="局域网 Web 镜像访问令牌 (只读端口 9200)" FontSize="14" Foreground="{DynamicResource BrushStep12}" />
+                                <TextBlock x:Name="TxtWebToken" Text="--" FontSize="12" Foreground="{DynamicResource BrushAccent11}" Margin="0,2,0,0" />
+                            </StackPanel>
+                            <Button Content="重置 Token" Style="{StaticResource ActionButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnRegenToken_Click" />
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource InnerWellStyle}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="InfluxDB v2 推送" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                <CheckBox x:Name="ChkInflux" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="OptionChanged_Click" />
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="80" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" x:Name="TxtInfluxUrl" FontSize="12" Padding="8,5" Background="{DynamicResource BrushStep2}" Foreground="{DynamicResource BrushStep12}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" />
+                                <TextBox Grid.Column="2" x:Name="TxtInfluxBucket" FontSize="12" Padding="8,5" Background="{DynamicResource BrushStep2}" Foreground="{DynamicResource BrushStep12}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" />
+                                <Button Grid.Column="4" Content="保存" Style="{StaticResource ActionButtonStyle}" Click="BtnSaveInflux_Click" />
+                            </Grid>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
             </Border>

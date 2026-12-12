@@ -52,7 +52,7 @@ public static class Program
                 }
 
                 sampleCount++;
-                if (sampleCount == 2 || sampleCount % 10 == 0)
+                if (sampleCount == 2 || sampleCount % 5 == 0)
                 {
                     MemoryTrimHelper.TrimCurrentProcessWorkingSet();
                 }

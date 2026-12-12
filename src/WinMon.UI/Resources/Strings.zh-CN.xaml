@@ -8,6 +8,8 @@
     <sys:String x:Key="StrNavActivity">应用时长</sys:String>
     <sys:String x:Key="StrNavSystem">系统与外设</sys:String>
     <sys:String x:Key="StrNavNetProbe">网络探测</sys:String>
+    <sys:String x:Key="StrNavHistory">历史与导出</sys:String>
+    <sys:String x:Key="StrNavAlerts">告警与联动</sys:String>
     <sys:String x:Key="StrNavModules">模块控制中心</sys:String>
     <sys:String x:Key="StrNavSettings">设置</sys:String>
 
