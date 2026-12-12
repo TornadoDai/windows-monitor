@@ -24,8 +24,13 @@ New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
 $projects = @(
     'WinMon.Supervisor',
+    'WinMon.FanReset',
     'WinMon.Workers.CorePerf',
     'WinMon.Workers.Hardware',
+    'WinMon.Workers.ProcessNet',
+    'WinMon.Workers.Activity',
+    'WinMon.Workers.System',
+    'WinMon.Workers.NetProbe',
     'WinMon.UI'
 )
 

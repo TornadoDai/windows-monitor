@@ -22,6 +22,7 @@ public sealed class ModuleManager : IAsyncDisposable
         public int SampleIntervalMs { get; set; }
         public string StatusMessage { get; set; } = "已停止";
         public long LastHeartbeatUtcMs { get; set; }
+        public long LastFanResetTickMs;
         public Queue<DateTime> RecentRestarts { get; } = new();
         public SemaphoreSlim Gate { get; } = new(1, 1);
     }
@@ -141,6 +142,12 @@ public sealed class ModuleManager : IAsyncDisposable
                     await ApplyAdaptiveSampleRateAsync(desc.Id, entry.SampleIntervalMs, ct).ConfigureAwait(false);
                 }
             }
+        }
+
+        if (_entries[ModuleId.Hardware].State is ModuleState.Running or ModuleState.Degraded)
+        {
+            var fanJson = JsonSerializer.Serialize(cloned.FanControl, WinMonJsonContext.Default.FanControlConfig);
+            await ProxyToWorkerAsync(ModuleId.Hardware, new IpcRequest(IpcCommands.ApplyFanConfig, fanJson), ct).ConfigureAwait(false);
         }
     }
 
@@ -321,6 +328,21 @@ public sealed class ModuleManager : IAsyncDisposable
 
         entry.Process = proc;
         entry.Pid = proc.Id;
+        if (entry.Descriptor.Id == ModuleId.Hardware)
+        {
+            try
+            {
+                proc.EnableRaisingEvents = true;
+                proc.Exited += (_, _) =>
+                {
+                    if (entry.Enabled && entry.State != ModuleState.Stopping)
+                    {
+                        _ = Task.Run(() => InvokeEmergencyFanResetAsync(entry, CancellationToken.None));
+                    }
+                };
+            }
+            catch { }
+        }
 
         var ready = false;
         var degraded = false;
@@ -452,6 +474,11 @@ public sealed class ModuleManager : IAsyncDisposable
             entry.Process = null;
         }
 
+        if (entry.Descriptor.Id == ModuleId.Hardware)
+        {
+            await InvokeEmergencyFanResetAsync(entry, ct).ConfigureAwait(false);
+        }
+
         var exePath = Path.Combine(_workerDirectory, entry.Descriptor.ExecutableName);
         if (!File.Exists(exePath))
         {
@@ -477,6 +504,47 @@ public sealed class ModuleManager : IAsyncDisposable
 
         entry.RecentRestarts.Enqueue(now);
         await StartModuleLockedAsync(entry, ct).ConfigureAwait(false);
+    }
+
+    private async Task InvokeEmergencyFanResetAsync(ModuleEntry entry, CancellationToken ct)
+    {
+        var nowTick = Environment.TickCount64;
+        var prev = Interlocked.Read(ref entry.LastFanResetTickMs);
+        if (nowTick - prev < 4000)
+        {
+            return;
+        }
+        if (Interlocked.CompareExchange(ref entry.LastFanResetTickMs, nowTick, prev) != prev)
+        {
+            return;
+        }
+
+        var resetExe = Path.Combine(_workerDirectory, "WinMon.FanReset.exe");
+        if (!File.Exists(resetExe))
+        {
+            return;
+        }
+
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = resetExe,
+                WorkingDirectory = _workerDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            });
+            if (proc is not null)
+            {
+                using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                waitCts.CancelAfter(2000);
+                await proc.WaitForExitAsync(waitCts.Token).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            // Best effort emergency restore
+        }
     }
 
     private async Task ApplyAdaptiveSampleRateAsync(ModuleId id, int sampleMs, CancellationToken ct)

@@ -81,7 +81,7 @@ public partial class ModulesPage : UserControl
                 m.WorkingSetBytes > 0 ? FormatHelper.FormatMegabytes(m.WorkingSetBytes) : "0 MB",
                 m.Pid > 0 ? $"{m.CpuPercent:F1}%" : "--",
                 m.Enabled,
-                desc.ImplementedMilestone <= 1));
+                desc.ImplementedMilestone <= 2));
         }
 
         TxtTotalMem.Text = FormatHelper.FormatMegabytes(totalBytes);

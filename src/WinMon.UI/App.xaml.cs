@@ -144,10 +144,13 @@ public partial class App : Application
         }
 
         _mainWindow = new MainWindow(
+            _client!,
             ToggleModuleAsync,
             UpdateSurfaces,
             ChangeSkin,
-            UpdateConfig);
+            UpdateConfigAsync,
+            RestoreBiosAsync,
+            OnMainTabChanged);
 
         _mainWindow.Closed += async (_, _) =>
         {
@@ -156,6 +159,7 @@ public partial class App : Application
 
             if (_client is not null)
             {
+                await _client.SetProcessNetActiveViewAsync(false).ConfigureAwait(true);
                 await _client.SetUiPresenceAsync(false).ConfigureAwait(true);
             }
 
@@ -248,6 +252,37 @@ public partial class App : Application
             if (hwDetails is not null)
                 _mainWindow?.UpdateHardwareDetails(hwDetails);
         }
+        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.ProcessNet)
+        {
+            var procDetails = await _client.GetProcessNetDetailsAsync().ConfigureAwait(true);
+            if (procDetails is not null)
+                _mainWindow?.UpdateProcessNetDetails(procDetails);
+        }
+        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.Activity)
+        {
+            var actDetails = await _client.GetActivityDetailsAsync().ConfigureAwait(true);
+            if (actDetails is not null)
+                _mainWindow?.UpdateActivityDetails(actDetails);
+        }
+        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.SystemInfo)
+        {
+            var sysDetails = await _client.GetSystemInfoDetailsAsync().ConfigureAwait(true);
+            if (sysDetails is not null)
+                _mainWindow?.UpdateSystemInfoDetails(sysDetails);
+        }
+        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.NetProbe)
+        {
+            var netDetails = await _client.GetNetProbeDetailsAsync().ConfigureAwait(true);
+            if (netDetails is not null)
+                _mainWindow?.UpdateNetProbeDetails(netDetails);
+        }
+    }
+
+    private void OnMainTabChanged(Views.MainWindow.TabKind tab)
+    {
+        if (_client is null) return;
+        _ = _client.SetProcessNetActiveViewAsync(tab == Views.MainWindow.TabKind.ProcessNet);
+        _ = RefreshSlowOnceAsync();
     }
 
     private async Task ToggleModuleAsync(ModuleId id, bool enabled)
@@ -265,12 +300,23 @@ public partial class App : Application
         CheckExitIfIdle();
     }
 
-    private void UpdateConfig(AppConfig updated)
+    private async Task UpdateConfigAsync(AppConfig updated)
     {
         _config = updated;
         ApplySurfaces(_config.Surfaces);
-        _ = _client?.UpdateConfigAsync(_config);
+        if (_client is not null)
+        {
+            await _client.UpdateConfigAsync(_config).ConfigureAwait(true);
+        }
         CheckExitIfIdle();
+    }
+
+    private async Task RestoreBiosAsync()
+    {
+        if (_client is not null)
+        {
+            await _client.RestoreFanDefaultsAsync().ConfigureAwait(true);
+        }
     }
 
     private void ChangeSkin(SkinId skin)

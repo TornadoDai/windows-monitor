@@ -14,29 +14,46 @@ public partial class MainWindow : Window
     {
         Overview,
         Hardware,
+        ProcessNet,
+        Activity,
+        SystemInfo,
+        NetProbe,
         Modules,
         Settings
     }
 
     private readonly OverviewPage _overviewPage;
     private readonly HardwarePage _hardwarePage;
+    private readonly ProcessNetPage _processNetPage;
+    private readonly ActivityPage _activityPage;
+    private readonly SystemPage _systemPage;
+    private readonly NetProbePage _netProbePage;
     private readonly ModulesPage _modulesPage;
     private readonly SettingsPage _settingsPage;
+    private readonly Action<TabKind> _onTabChanged;
 
     public TabKind ActiveTab { get; private set; } = TabKind.Overview;
 
     public MainWindow(
+        SupervisorClient client,
         Func<ModuleId, bool, Task> onToggleModule,
         Action<SurfaceConfig> onSurfaceChanged,
         Action<SkinId> onSkinChanged,
-        Action<AppConfig> onConfigUpdated)
+        Func<AppConfig, Task> onConfigUpdated,
+        Func<Task> onRestoreBios,
+        Action<TabKind> onTabChanged)
     {
         InitializeComponent();
+        _onTabChanged = onTabChanged;
 
         _overviewPage = new OverviewPage();
-        _hardwarePage = new HardwarePage(onToggleModule);
+        _hardwarePage = new HardwarePage(onToggleModule, onConfigUpdated, onRestoreBios);
+        _processNetPage = new ProcessNetPage(onToggleModule, client);
+        _activityPage = new ActivityPage(onToggleModule);
+        _systemPage = new SystemPage(onToggleModule, client);
+        _netProbePage = new NetProbePage(onToggleModule, onConfigUpdated, client);
         _modulesPage = new ModulesPage(onToggleModule, onSurfaceChanged);
-        _settingsPage = new SettingsPage(onSkinChanged, onConfigUpdated);
+        _settingsPage = new SettingsPage(onSkinChanged, cfg => _ = onConfigUpdated(cfg));
 
         PageHost.Content = _overviewPage;
         UpdateSidebarMeta(ThemeManager.CurrentSkin);
@@ -69,8 +86,15 @@ public partial class MainWindow : Window
 
     public void UpdateSystemState(SystemStateDto state)
     {
-        var hwEnabled = state.Modules.Any(m => m.ModuleId == ModuleId.Hardware && m.Enabled);
-        _hardwarePage.SetModuleEnabled(hwEnabled);
+        bool IsOn(ModuleId id) => state.Modules.Any(m => m.ModuleId == id && m.Enabled);
+
+        _hardwarePage.SetModuleEnabled(IsOn(ModuleId.Hardware));
+        _hardwarePage.BindConfig(state.Config);
+        _processNetPage.SetModuleEnabled(IsOn(ModuleId.ProcessNet));
+        _activityPage.SetModuleEnabled(IsOn(ModuleId.Activity));
+        _systemPage.SetModuleEnabled(IsOn(ModuleId.SystemInfo));
+        _netProbePage.SetModuleEnabled(IsOn(ModuleId.NetProbe));
+        _netProbePage.BindConfig(state.Config);
 
         if (ActiveTab == TabKind.Modules)
         {
@@ -83,33 +107,26 @@ public partial class MainWindow : Window
     }
 
     public void UpdateCoreDetails(CoreDetailsDto details) => _overviewPage.UpdateDetails(details);
-
     public void UpdateHardwareDetails(HardwareDetailsDto details) => _hardwarePage.UpdateDetails(details);
+    public void UpdateProcessNetDetails(ProcessNetDetailsDto details) => _processNetPage.UpdateDetails(details);
+    public void UpdateActivityDetails(ActivityDetailsDto details) => _activityPage.UpdateDetails(details);
+    public void UpdateSystemInfoDetails(SystemInfoDetailsDto details) => _systemPage.UpdateDetails(details);
+    public void UpdateNetProbeDetails(NetProbeDetailsDto details) => _netProbePage.UpdateDetails(details);
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
 
-        if (ReferenceEquals(sender, NavOverview))
-        {
-            ActiveTab = TabKind.Overview;
-            PageHost.Content = _overviewPage;
-        }
-        else if (ReferenceEquals(sender, NavHardware))
-        {
-            ActiveTab = TabKind.Hardware;
-            PageHost.Content = _hardwarePage;
-        }
-        else if (ReferenceEquals(sender, NavModules))
-        {
-            ActiveTab = TabKind.Modules;
-            PageHost.Content = _modulesPage;
-        }
-        else if (ReferenceEquals(sender, NavSettings))
-        {
-            ActiveTab = TabKind.Settings;
-            PageHost.Content = _settingsPage;
-        }
+        if (ReferenceEquals(sender, NavOverview)) { ActiveTab = TabKind.Overview; PageHost.Content = _overviewPage; }
+        else if (ReferenceEquals(sender, NavHardware)) { ActiveTab = TabKind.Hardware; PageHost.Content = _hardwarePage; }
+        else if (ReferenceEquals(sender, NavProcessNet)) { ActiveTab = TabKind.ProcessNet; PageHost.Content = _processNetPage; }
+        else if (ReferenceEquals(sender, NavActivity)) { ActiveTab = TabKind.Activity; PageHost.Content = _activityPage; }
+        else if (ReferenceEquals(sender, NavSystem)) { ActiveTab = TabKind.SystemInfo; PageHost.Content = _systemPage; }
+        else if (ReferenceEquals(sender, NavNetProbe)) { ActiveTab = TabKind.NetProbe; PageHost.Content = _netProbePage; }
+        else if (ReferenceEquals(sender, NavModules)) { ActiveTab = TabKind.Modules; PageHost.Content = _modulesPage; }
+        else if (ReferenceEquals(sender, NavSettings)) { ActiveTab = TabKind.Settings; PageHost.Content = _settingsPage; }
+
+        _onTabChanged(ActiveTab);
     }
 
     private void BtnMinimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

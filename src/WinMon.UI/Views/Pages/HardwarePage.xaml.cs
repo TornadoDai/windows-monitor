@@ -1,5 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using WinMon.Contracts.Config;
+using WinMon.Contracts.Hardware;
 using WinMon.Contracts.Ipc;
 using WinMon.Contracts.Modules;
 
@@ -9,19 +12,38 @@ public partial class HardwarePage : UserControl
 {
     public sealed record SmartVm(string Name, string TempText, string HealthText, string HoursText);
     public sealed record SensorVm(string HardwareName, string SensorName, string SensorType, string ValueText);
+    public sealed record CurvePointVm(string TempLabel, string PercentLabel);
 
     private readonly Func<ModuleId, bool, Task> _onToggleModule;
+    private readonly Func<AppConfig, Task> _onSaveConfig;
+    private readonly Func<Task> _onRestoreBios;
+    private AppConfig _config = new();
 
-    public HardwarePage(Func<ModuleId, bool, Task> onToggleModule)
+    public HardwarePage(
+        Func<ModuleId, bool, Task> onToggleModule,
+        Func<AppConfig, Task> onSaveConfig,
+        Func<Task> onRestoreBios)
     {
         InitializeComponent();
         _onToggleModule = onToggleModule;
+        _onSaveConfig = onSaveConfig;
+        _onRestoreBios = onRestoreBios;
+        SizeChanged += (_, _) => RenderFanCurve();
     }
 
     public void SetModuleEnabled(bool enabled)
     {
         DisabledPanel.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
         ActivePanel.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public void BindConfig(AppConfig config)
+    {
+        _config = config.Clone();
+        ChkFanControl.IsChecked = _config.FanControl.Enabled;
+        TxtFanControlState.Text = _config.FanControl.Enabled ? $"曲线方案 {_config.FanControl.ActiveProfile}" : "BIOS 自动";
+        HighlightProfileButton(_config.FanControl.ActiveProfile);
+        RenderFanCurve();
     }
 
     public void UpdateSnapshot(HardwareSnapshot snap)
@@ -34,19 +56,14 @@ public partial class HardwarePage : UserControl
         TxtStorageTemp.Text = snap.StorageMaxTempC > 0 ? $"硬盘峰值 {snap.StorageMaxTempC:F1} °C" : "硬盘峰值 -- °C";
         TxtPrimaryFan.Text = snap.PrimaryFanRpm > 0 ? $"{snap.PrimaryFanRpm:F0} RPM" : "-- RPM";
         TxtGpuFan.Text = snap.GpuFanRpm > 0 ? $"GPU {snap.GpuFanRpm:F0} RPM" : "GPU -- RPM";
+        OverheatBanner.Visibility = snap.OverheatOverrideActive == 1 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public void UpdateDetails(HardwareDetailsDto details)
     {
-        if (details.IsDegraded)
-        {
-            DegradedBanner.Visibility = Visibility.Visible;
-            TxtDegradedNote.Text = details.StatusNote;
-        }
-        else
-        {
-            DegradedBanner.Visibility = Visibility.Collapsed;
-        }
+        DegradedBanner.Visibility = details.IsDegraded ? Visibility.Visible : Visibility.Collapsed;
+        TxtDegradedNote.Text = details.StatusNote;
+        OverheatBanner.Visibility = details.OverheatOverrideActive ? Visibility.Visible : Visibility.Collapsed;
 
         var drives = new List<SmartVm>(details.Drives.Count);
         foreach (var d in details.Drives)
@@ -84,6 +101,40 @@ public partial class HardwarePage : UserControl
         TxtSensorCount.Text = $"{sensors.Count} 项";
     }
 
+    private void HighlightProfileButton(string active)
+    {
+        var primary = (Style)FindResource("PrimaryButtonStyle");
+        var normal = (Style)FindResource("ActionButtonStyle");
+
+        BtnProfQuiet.Style = active == "静音" ? primary : normal;
+        BtnProfBalanced.Style = active == "均衡" ? primary : normal;
+        BtnProfPerf.Style = active == "性能" ? primary : normal;
+        BtnProfFull.Style = active == "全速" ? primary : normal;
+    }
+
+    private void RenderFanCurve()
+    {
+        if (!_config.FanControl.Profiles.TryGetValue(_config.FanControl.ActiveProfile, out var rules) || rules.Count == 0)
+            return;
+
+        var pts = rules[0].Points.OrderBy(p => p.TempC).ToList();
+        CurvePointsList.ItemsSource = pts.Select(p => new CurvePointVm($"{p.TempC:F0} °C", $"{p.Percent:F0}%")).ToList();
+
+        var w = CurveHost.ActualWidth;
+        var h = CurveHost.ActualHeight;
+        if (w <= 10 || h <= 10 || pts.Count == 0) return;
+
+        var poly = new PointCollection();
+        for (float t = 20; t <= 95; t += 5)
+        {
+            var pct = FanCurveEvaluator.InterpolateCurve(pts, t);
+            var x = ((t - 20.0) / 75.0) * (w - 8) + 4;
+            var y = h - (pct / 100.0) * (h - 8) - 4;
+            poly.Add(new Point(x, y));
+        }
+        FanCurveLine.Points = poly;
+    }
+
     private async void BtnEnableHardware_Click(object sender, RoutedEventArgs e)
     {
         BtnEnableHardware.IsEnabled = false;
@@ -95,5 +146,32 @@ public partial class HardwarePage : UserControl
         {
             BtnEnableHardware.IsEnabled = true;
         }
+    }
+
+    private async void ChkFanControl_Click(object sender, RoutedEventArgs e)
+    {
+        _config.FanControl.Enabled = ChkFanControl.IsChecked == true;
+        await _onSaveConfig(_config.Clone());
+    }
+
+    private async void BtnProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string profile)
+        {
+            _config.FanControl.ActiveProfile = profile;
+            _config.FanControl.Enabled = true;
+            ChkFanControl.IsChecked = true;
+            HighlightProfileButton(profile);
+            RenderFanCurve();
+            await _onSaveConfig(_config.Clone());
+        }
+    }
+
+    private async void BtnRestoreBios_Click(object sender, RoutedEventArgs e)
+    {
+        _config.FanControl.Enabled = false;
+        ChkFanControl.IsChecked = false;
+        await _onRestoreBios();
+        await _onSaveConfig(_config.Clone());
     }
 }

@@ -4,6 +4,10 @@
     <sys:String x:Key="StrAppTitle">Windows 监视器</sys:String>
     <sys:String x:Key="StrNavOverview">概览</sys:String>
     <sys:String x:Key="StrNavHardware">硬件与风扇</sys:String>
+    <sys:String x:Key="StrNavProcessNet">进程与网络</sys:String>
+    <sys:String x:Key="StrNavActivity">应用时长</sys:String>
+    <sys:String x:Key="StrNavSystem">系统与外设</sys:String>
+    <sys:String x:Key="StrNavNetProbe">网络探测</sys:String>
     <sys:String x:Key="StrNavModules">模块控制中心</sys:String>
     <sys:String x:Key="StrNavSettings">设置</sys:String>
 

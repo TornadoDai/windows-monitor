@@ -20,6 +20,10 @@
                     <TextBlock x:Name="TxtDegradedNote" Text="" FontSize="12" Foreground="{DynamicResource BrushWarning11}" />
                 </Border>
 
+                <Border x:Name="OverheatBanner" Style="{StaticResource InnerWellStyle}" Margin="0,0,0,12" Visibility="Collapsed">
+                    <TextBlock Text="安全超温保护已触发，风扇已临时强制全速运行" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushDanger11}" />
+                </Border>
+
                 <!-- Summary Cards -->
                 <UniformGrid Columns="4" Margin="0,0,0,12">
                     <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,8,0">
@@ -51,6 +55,63 @@
                         </StackPanel>
                     </Border>
                 </UniformGrid>
+
+                <!-- Fan Curve Control Card -->
+                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="风扇调速曲线" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TxtFanControlState" Text="BIOS 自动" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <TextBlock Text="接管调速" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <CheckBox x:Name="ChkFanControl" Style="{StaticResource ToggleSwitchStyle}" Click="ChkFanControl_Click" Margin="0,0,10,0" />
+                                <Button Content="恢复 BIOS" Style="{StaticResource ActionButtonStyle}" Click="BtnRestoreBios_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <UniformGrid Columns="4" Margin="0,0,0,10">
+                            <Button x:Name="BtnProfQuiet" Content="静音" Style="{StaticResource ActionButtonStyle}" Margin="0,0,6,0" Click="BtnProfile_Click" Tag="静音" />
+                            <Button x:Name="BtnProfBalanced" Content="均衡" Style="{StaticResource ActionButtonStyle}" Margin="3,0,3,0" Click="BtnProfile_Click" Tag="均衡" />
+                            <Button x:Name="BtnProfPerf" Content="性能" Style="{StaticResource ActionButtonStyle}" Margin="3,0,3,0" Click="BtnProfile_Click" Tag="性能" />
+                            <Button x:Name="BtnProfFull" Content="全速" Style="{StaticResource ActionButtonStyle}" Margin="6,0,0,0" Click="BtnProfile_Click" Tag="全速" />
+                        </UniformGrid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="260" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource InnerWellStyle}" Height="116" Padding="10">
+                                <Grid x:Name="CurveHost" ClipToBounds="True">
+                                    <Line X1="0" Y1="24" X2="800" Y2="24" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
+                                    <Line X1="0" Y1="48" X2="800" Y2="48" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
+                                    <Line X1="0" Y1="72" X2="800" Y2="72" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
+                                    <Polyline x:Name="FanCurveLine" Stroke="{DynamicResource BrushAccent9}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Column="2" Style="{StaticResource InnerWellStyle}" Padding="10,8">
+                                <StackPanel>
+                                    <TextBlock Text="当前方案控制点 (30~90 °C)" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,0,6" />
+                                    <ItemsControl x:Name="CurvePointsList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2">
+                                                    <TextBlock Text="{Binding TempLabel}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                                    <TextBlock Text="{Binding PercentLabel}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Right" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
 
                 <!-- SMART Drives -->
                 <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">

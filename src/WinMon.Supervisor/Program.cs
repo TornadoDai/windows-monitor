@@ -71,15 +71,15 @@ public static class Program
             {
                 await manager.MonitorTickAsync(cts.Token).ConfigureAwait(false);
                 tickCount++;
-                // Trim WorkingSet after startup JIT settles and every ~20s
-                if (tickCount == 2 || tickCount % 10 == 0)
+                // Trim WorkingSet after startup JIT settles (~4s) and every ~20s
+                if (tickCount == 4 || tickCount % 20 == 0)
                 {
                     MemoryTrimHelper.TrimCurrentProcessWorkingSet();
                 }
 
                 try
                 {
-                    await Task.Delay(2000, cts.Token).ConfigureAwait(false);
+                    await Task.Delay(1000, cts.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -143,7 +143,40 @@ public static class Program
                     return await manager.ProxyToWorkerAsync(ModuleId.CorePerf, req, ct).ConfigureAwait(false);
 
                 case IpcCommands.GetHardwareDetails:
+                case IpcCommands.ApplyFanConfig:
+                case IpcCommands.SetFanProfile:
+                case IpcCommands.RestoreFanDefaults:
+                case IpcCommands.SimulateOverheatTest:
                     return await manager.ProxyToWorkerAsync(ModuleId.Hardware, req, ct).ConfigureAwait(false);
+
+                case IpcCommands.GetProcessNetDetails:
+                case IpcCommands.SetProcessNetActiveView:
+                case IpcCommands.KillProcess:
+                case IpcCommands.SetProcessPriority:
+                case IpcCommands.CloseTcpConnection:
+                case IpcCommands.SetAppFirewallBlock:
+                case IpcCommands.SetNicEnabled:
+                case IpcCommands.CleanMemory:
+                    return await manager.ProxyToWorkerAsync(ModuleId.ProcessNet, req, ct).ConfigureAwait(false);
+
+                case IpcCommands.GetActivityDetails:
+                    return await manager.ProxyToWorkerAsync(ModuleId.Activity, req, ct).ConfigureAwait(false);
+
+                case IpcCommands.GetSystemInfoDetails:
+                case IpcCommands.SetPowerPlan:
+                case IpcCommands.ControlService:
+                case IpcCommands.SetStartupItemEnabled:
+                    return await manager.ProxyToWorkerAsync(ModuleId.SystemInfo, req, ct).ConfigureAwait(false);
+
+                case IpcCommands.GetNetProbeDetails:
+                case IpcCommands.UpdateNetProbeTargets:
+                    return await manager.ProxyToWorkerAsync(ModuleId.NetProbe, req, ct).ConfigureAwait(false);
+
+                case IpcCommands.GetAuditLogs:
+                {
+                    var entries = WinMon.Contracts.Audit.AuditTrail.ReadRecent(200);
+                    return IpcResponse.Ok(JsonSerializer.Serialize(new AuditLogListDto(entries), WinMonJsonContext.Default.AuditLogListDto));
+                }
 
                 case IpcCommands.ShutdownAll:
                     _ = Task.Run(async () =>

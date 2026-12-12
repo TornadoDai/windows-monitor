@@ -1,4 +1,7 @@
 using LibreHardwareMonitor.Hardware;
+using WinMon.Contracts.Audit;
+using WinMon.Contracts.Config;
+using WinMon.Contracts.Hardware;
 using WinMon.Contracts.Ipc;
 using WinMon.Contracts.Runtime;
 
@@ -26,6 +29,12 @@ internal sealed class HardwareCollector : IDisposable
     private readonly Computer _computer;
     private readonly UpdateVisitor _visitor = new();
     private readonly bool _isElevated;
+    private readonly object _fanLock = new();
+    private readonly Dictionary<string, IControl> _touchedControls = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, FanCurveChannelState> _channelStates = new(StringComparer.OrdinalIgnoreCase);
+    private FanControlConfig _fanConfig;
+    private DateTime _lastFanEvalUtc = DateTime.UtcNow;
+    private bool _lastOverheatLogged;
     private bool _closed;
 
     public bool IsElevated => _isElevated;
@@ -37,6 +46,7 @@ internal sealed class HardwareCollector : IDisposable
         _isElevated = ElevationHelper.IsAdministrator();
         IsDegraded = !_isElevated;
         StatusNote = _isElevated ? "运行中" : "部分主板传感器需管理员权限";
+        _fanConfig = ConfigStore.LoadOrCreate().FanControl;
 
         _computer = new Computer
         {
@@ -61,6 +71,82 @@ internal sealed class HardwareCollector : IDisposable
         }
     }
 
+    public void UpdateFanConfig(FanControlConfig config)
+    {
+        lock (_fanLock)
+        {
+            var wasEnabled = _fanConfig.Enabled;
+            _fanConfig = config;
+            if (wasEnabled && !config.Enabled)
+            {
+                RestoreDefaultsLocked("user", "Fan control disabled");
+            }
+        }
+    }
+
+    public void SetFanProfile(string profileName)
+    {
+        lock (_fanLock)
+        {
+            if (_fanConfig.Profiles.ContainsKey(profileName))
+            {
+                _fanConfig.ActiveProfile = profileName;
+                _fanConfig.Enabled = true;
+                AuditTrail.Record("user", "fan_profile", profileName, "Activated fan profile", "success");
+            }
+        }
+    }
+
+    public void RestoreFanDefaults(string actor = "user", string reason = "Manual restore to BIOS default")
+    {
+        lock (_fanLock)
+        {
+            _fanConfig.Enabled = false;
+            RestoreDefaultsLocked(actor, reason);
+        }
+    }
+
+    public bool SimulateOverheatTest(float tempC, int durationMs)
+    {
+        lock (_fanLock)
+        {
+            var rule = new FanCurveRule
+            {
+                ControlId = "*",
+                TempSource = "Test",
+                Enabled = true,
+                HysteresisC = 3f,
+                MaxStepPerSec = 50f,
+                Points = [new(40, 30), new(80, 75)]
+            };
+            var simState = new FanCurveChannelState();
+            var steps = Math.Max(4, durationMs / 500);
+            var dt = (durationMs / 1000.0) / steps;
+            float lastPct = 0;
+            for (var i = 0; i < steps; i++)
+            {
+                lastPct = FanCurveEvaluator.EvaluateNextPercent(
+                    simState,
+                    rule,
+                    tempC,
+                    _fanConfig.OverheatOverrideC,
+                    _fanConfig.OverheatReleaseC,
+                    dt);
+            }
+
+            if (simState.OverheatOverrideActive)
+            {
+                AuditTrail.Record(
+                    "safety_test",
+                    "overheat_override",
+                    "AllFans",
+                    $"Temp={tempC:F1}C triggered 100% emergency fan override (pct={lastPct:F0}%)",
+                    "success");
+            }
+            return simState.OverheatOverrideActive;
+        }
+    }
+
     public HardwareDetailsDto Sample(out HardwareSnapshot snapshot)
     {
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -73,6 +159,7 @@ internal sealed class HardwareCollector : IDisposable
         var sensors = new List<HardwareSensorDto>();
         var drives = new List<SmartDriveDto>();
         var fans = new List<FanChannelDto>();
+        var controls = new List<(ISensor Sensor, IControl Control)>();
 
         try
         {
@@ -80,7 +167,7 @@ internal sealed class HardwareCollector : IDisposable
 
             foreach (var hw in _computer.Hardware)
             {
-                CollectHardwareRecursive(hw, sensors, fans, ref snapshot);
+                CollectHardwareRecursive(hw, sensors, fans, controls, ref snapshot);
 
                 if (hw.HardwareType == HardwareType.Storage)
                 {
@@ -93,14 +180,126 @@ internal sealed class HardwareCollector : IDisposable
             // Keep partial snapshot on transient hardware read error
         }
 
+        var fanActive = false;
+        var overheatActive = false;
+        var activeProfile = "均衡";
+
+        lock (_fanLock)
+        {
+            activeProfile = _fanConfig.ActiveProfile;
+            if (_fanConfig.Enabled && _isElevated && controls.Count > 0)
+            {
+                fanActive = true;
+                var nowUtc = DateTime.UtcNow;
+                var dt = Math.Clamp((nowUtc - _lastFanEvalUtc).TotalSeconds, 0.2, 5.0);
+                _lastFanEvalUtc = nowUtc;
+
+                _fanConfig.Profiles.TryGetValue(_fanConfig.ActiveProfile, out var rules);
+                rules ??= [];
+
+                foreach (var (sensor, control) in controls)
+                {
+                    var id = sensor.Identifier.ToString();
+                    var rule = rules.FirstOrDefault(r => string.Equals(r.ControlId, id, StringComparison.OrdinalIgnoreCase))
+                               ?? rules.FirstOrDefault(r => r.ControlId == "*");
+                    if (rule is null || !rule.Enabled)
+                        continue;
+
+                    var observedTemp = SelectTempSource(rule.TempSource, snapshot);
+                    if (observedTemp <= 0) continue;
+
+                    if (!_channelStates.TryGetValue(id, out var chState))
+                    {
+                        chState = new FanCurveChannelState();
+                        _channelStates[id] = chState;
+                    }
+
+                    var targetPct = FanCurveEvaluator.EvaluateNextPercent(
+                        chState,
+                        rule,
+                        observedTemp,
+                        _fanConfig.OverheatOverrideC,
+                        _fanConfig.OverheatReleaseC,
+                        dt);
+
+                    if (chState.OverheatOverrideActive)
+                        overheatActive = true;
+
+                    try
+                    {
+                        control.SetSoftware(targetPct);
+                        _touchedControls[id] = control;
+                    }
+                    catch
+                    {
+                        // Some motherboard EC channels report control but block software override
+                    }
+                }
+
+                if (overheatActive && !_lastOverheatLogged)
+                {
+                    _lastOverheatLogged = true;
+                    AuditTrail.Record("watchdog", "overheat_override", "AllFans", $"Observed temp exceeded {_fanConfig.OverheatOverrideC:F0}C for 3s", "success");
+                }
+                else if (!overheatActive)
+                {
+                    _lastOverheatLogged = false;
+                }
+            }
+        }
+
         snapshot.SensorCount = sensors.Count;
-        return new HardwareDetailsDto(nowMs, _isElevated, IsDegraded, StatusNote, sensors, drives, fans);
+        snapshot.FanControlActive = fanActive ? 1 : 0;
+        snapshot.OverheatOverrideActive = overheatActive ? 1 : 0;
+
+        return new HardwareDetailsDto(
+            nowMs,
+            _isElevated,
+            IsDegraded,
+            StatusNote,
+            sensors,
+            drives,
+            fans,
+            fanActive,
+            overheatActive,
+            activeProfile);
+    }
+
+    private static float SelectTempSource(string source, HardwareSnapshot snap) => source switch
+    {
+        "CPU" => snap.CpuPackageTempC,
+        "GPU" => snap.GpuCoreTempC,
+        _ => Math.Max(snap.CpuPackageTempC, snap.GpuCoreTempC)
+    };
+
+    private void RestoreDefaultsLocked(string actor, string reason)
+    {
+        var count = 0;
+        foreach (var ctrl in _touchedControls.Values)
+        {
+            try
+            {
+                ctrl.SetDefault();
+                count++;
+            }
+            catch
+            {
+                // Best effort restore
+            }
+        }
+        _touchedControls.Clear();
+        _channelStates.Clear();
+        if (count > 0 || actor != "dispose")
+        {
+            AuditTrail.Record(actor, "fan_reset", "AllFans", $"{reason} ({count} channels)", "success");
+        }
     }
 
     private static void CollectHardwareRecursive(
         IHardware hw,
         List<HardwareSensorDto> sensors,
         List<FanChannelDto> fans,
+        List<(ISensor Sensor, IControl Control)> controls,
         ref HardwareSnapshot snap)
     {
         var hwType = hw.HardwareType.ToString();
@@ -197,13 +396,17 @@ internal sealed class HardwareCollector : IDisposable
                         null,
                         val,
                         s.Control is not null));
+                    if (s.Control is not null)
+                    {
+                        controls.Add((s, s.Control));
+                    }
                     break;
             }
         }
 
         foreach (var sub in hw.SubHardware)
         {
-            CollectHardwareRecursive(sub, sensors, fans, ref snap);
+            CollectHardwareRecursive(sub, sensors, fans, controls, ref snap);
         }
     }
 
@@ -249,6 +452,10 @@ internal sealed class HardwareCollector : IDisposable
     {
         if (_closed) return;
         _closed = true;
+        lock (_fanLock)
+        {
+            RestoreDefaultsLocked("dispose", "Hardware worker shutdown");
+        }
         try
         {
             _computer.Close();

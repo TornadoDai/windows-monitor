@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WinMon.Contracts.Hardware;
 using WinMon.Contracts.Ipc;
 using WinMon.Contracts.Modules;
 
@@ -31,14 +32,37 @@ public sealed class SurfaceConfig
     public int TaskbarOffsetX { get; set; } = 0;
 }
 
+public sealed class ActivityConfig
+{
+    public int IdleThresholdSeconds { get; set; } = 300;
+}
+
+public sealed class NetProbeTargetConfig
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = string.Empty;
+    public string Host { get; set; } = string.Empty;
+    public string Mode { get; set; } = "ICMP";
+    public int Port { get; set; } = 443;
+}
+
 public sealed class AppConfig
 {
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
     public SkinId Skin { get; set; } = SkinId.PrecisionDark;
     public string Language { get; set; } = "zh-CN";
     public bool AdaptiveBackgroundThrottle { get; set; } = true;
     public SurfaceConfig Surfaces { get; set; } = new();
     public Dictionary<ModuleId, ModuleUserConfig> Modules { get; set; } = CreateDefaultModules();
+    public FanControlConfig FanControl { get; set; } = new();
+    public ActivityConfig Activity { get; set; } = new();
+    public List<NetProbeTargetConfig> NetProbeTargets { get; set; } = CreateDefaultProbeTargets();
+
+    public static List<NetProbeTargetConfig> CreateDefaultProbeTargets() =>
+    [
+        new() { Id = "alidns", Name = "阿里 DNS", Host = "223.5.5.5", Mode = "ICMP", Port = 0 },
+        new() { Id = "cfdns", Name = "Cloudflare DNS", Host = "1.1.1.1", Mode = "ICMP", Port = 0 }
+    ];
 
     public static Dictionary<ModuleId, ModuleUserConfig> CreateDefaultModules()
     {
@@ -121,6 +145,10 @@ public static class ConfigStore
     {
         config.Modules ??= new Dictionary<ModuleId, ModuleUserConfig>();
         config.Surfaces ??= new SurfaceConfig();
+        config.FanControl ??= new FanControlConfig();
+        config.FanControl.Profiles ??= FanControlConfig.CreateDefaultProfiles();
+        config.Activity ??= new ActivityConfig();
+        config.NetProbeTargets ??= AppConfig.CreateDefaultProbeTargets();
         foreach (var item in ModuleCatalog.All)
         {
             if (!config.Modules.ContainsKey(item.Id))

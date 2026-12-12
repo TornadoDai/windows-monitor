@@ -4,6 +4,10 @@
     <sys:String x:Key="StrAppTitle">Windows Monitor</sys:String>
     <sys:String x:Key="StrNavOverview">Overview</sys:String>
     <sys:String x:Key="StrNavHardware">Hardware</sys:String>
+    <sys:String x:Key="StrNavProcessNet">Processes</sys:String>
+    <sys:String x:Key="StrNavActivity">Activity</sys:String>
+    <sys:String x:Key="StrNavSystem">System</sys:String>
+    <sys:String x:Key="StrNavNetProbe">Net Probe</sys:String>
     <sys:String x:Key="StrNavModules">Modules</sys:String>
     <sys:String x:Key="StrNavSettings">Settings</sys:String>
 

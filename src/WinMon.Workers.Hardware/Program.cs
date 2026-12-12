@@ -73,6 +73,46 @@ public static class Program
                     return Task.FromResult(IpcResponse.Ok(JsonSerializer.Serialize(copy, WinMonJsonContext.Default.HardwareDetailsDto)));
                 }
 
+                case IpcCommands.ApplyFanConfig:
+                {
+                    if (!string.IsNullOrEmpty(req.PayloadJson))
+                    {
+                        var fanCfg = JsonSerializer.Deserialize(req.PayloadJson, WinMonJsonContext.Default.FanControlConfig);
+                        if (fanCfg is not null)
+                        {
+                            collector.UpdateFanConfig(fanCfg);
+                        }
+                    }
+                    return Task.FromResult(IpcResponse.Ok());
+                }
+
+                case IpcCommands.SetFanProfile:
+                {
+                    if (!string.IsNullOrEmpty(req.PayloadJson))
+                    {
+                        var body = JsonSerializer.Deserialize(req.PayloadJson, WinMonJsonContext.Default.SetFanProfileRequest);
+                        if (body is not null)
+                        {
+                            collector.SetFanProfile(body.ProfileName);
+                        }
+                    }
+                    return Task.FromResult(IpcResponse.Ok());
+                }
+
+                case IpcCommands.RestoreFanDefaults:
+                    collector.RestoreFanDefaults();
+                    return Task.FromResult(IpcResponse.Ok());
+
+                case IpcCommands.SimulateOverheatTest:
+                {
+                    var body = string.IsNullOrEmpty(req.PayloadJson)
+                        ? new SimulateOverheatTestRequest(98f, 3500)
+                        : JsonSerializer.Deserialize(req.PayloadJson, WinMonJsonContext.Default.SimulateOverheatTestRequest)
+                          ?? new SimulateOverheatTestRequest(98f, 3500);
+                    var triggered = collector.SimulateOverheatTest(body.TempC, body.DurationMs);
+                    return Task.FromResult(triggered ? IpcResponse.Ok("overheat_triggered") : IpcResponse.Fail("Not triggered"));
+                }
+
                 case IpcCommands.SetSampleRate:
                 {
                     if (!string.IsNullOrEmpty(req.PayloadJson))
