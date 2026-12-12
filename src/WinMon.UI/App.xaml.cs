@@ -1,0 +1,344 @@
+using System.Windows;
+using System.Windows.Threading;
+using WinMon.Contracts.Config;
+using WinMon.Contracts.Ipc;
+using WinMon.Contracts.Modules;
+using WinMon.Contracts.Runtime;
+using WinMon.UI.Services;
+using WinMon.UI.Views;
+
+namespace WinMon.UI;
+
+public partial class App : Application
+{
+    private Mutex? _singleInstanceMutex;
+    private CancellationTokenSource? _uiPipeCts;
+    private SupervisorClient? _client;
+    private MainWindow? _mainWindow;
+    private FloatingWidgetWindow? _floatingWidget;
+    private TaskbarStripWindow? _taskbarStrip;
+    private DispatcherTimer? _fastTimer;
+    private DispatcherTimer? _slowTimer;
+    private AppConfig _config = new();
+    private SystemStateDto? _lastState;
+    private CorePerfSnapshot _lastCore;
+    private HardwareSnapshot _lastHw;
+    private bool _exiting;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        _singleInstanceMutex = new Mutex(true, @"Local\WinMon.UI.Instance", out var isNew);
+        if (!isNew)
+        {
+            try
+            {
+                await PipeFraming.SendRequestAsync(IpcConstants.UiPipeName, new IpcRequest(IpcCommands.ShowDashboard), 500)
+                    .ConfigureAwait(true);
+            }
+            catch
+            {
+                // Ignore
+            }
+            Shutdown();
+            return;
+        }
+
+        _client = new SupervisorClient();
+        _client.EnsureSupervisorRunning();
+
+        _lastState = await _client.GetSystemStateAsync().ConfigureAwait(true);
+        _config = _lastState?.Config ?? ConfigStore.LoadOrCreate();
+
+        ThemeManager.ApplySkin(_config.Skin);
+        ThemeManager.ApplyLanguage(_config.Language);
+
+        _uiPipeCts = new CancellationTokenSource();
+        _ = Task.Run(() => PipeServerRunner.RunAsync(IpcConstants.UiPipeName, HandleUiPipeRequestAsync, _uiPipeCts.Token));
+
+        ApplySurfaces(_config.Surfaces);
+
+        _fastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _fastTimer.Tick += FastTimer_Tick;
+        _fastTimer.Start();
+
+        _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _slowTimer.Tick += SlowTimer_Tick;
+        _slowTimer.Start();
+
+        var overlaysOnly = e.Args.Any(a => a == "--overlays-only");
+        if (!overlaysOnly)
+        {
+            OpenMainWindow();
+        }
+        else
+        {
+            await _client.SetUiPresenceAsync(false).ConfigureAwait(true);
+            if (!HasAnyVisibleSurface())
+            {
+                ExitUiOnly();
+                return;
+            }
+        }
+
+        RefreshFastOnce();
+        await RefreshSlowOnceAsync().ConfigureAwait(true);
+    }
+
+    private Task<IpcResponse> HandleUiPipeRequestAsync(IpcRequest req, CancellationToken ct)
+    {
+        switch (req.Command)
+        {
+            case IpcCommands.Ping:
+                return Task.FromResult(IpcResponse.Ok("UI"));
+
+            case IpcCommands.ShowDashboard:
+                Dispatcher.Invoke(OpenMainWindow);
+                return Task.FromResult(IpcResponse.Ok());
+
+            case IpcCommands.ReloadConfig:
+                _ = Dispatcher.InvokeAsync(async () => await ReloadConfigFromSupervisorAsync().ConfigureAwait(true));
+                return Task.FromResult(IpcResponse.Ok());
+
+            case IpcCommands.Shutdown:
+                _ = Dispatcher.InvokeAsync(async () =>
+                {
+                    await Task.Delay(60).ConfigureAwait(true);
+                    ExitUiOnly();
+                });
+                return Task.FromResult(IpcResponse.Ok());
+
+            default:
+                return Task.FromResult(IpcResponse.Fail($"Unsupported UI command: {req.Command}"));
+        }
+    }
+
+    private async Task ReloadConfigFromSupervisorAsync()
+    {
+        if (_client is null || _exiting) return;
+        var state = await _client.GetSystemStateAsync().ConfigureAwait(true);
+        if (state is null) return;
+
+        _lastState = state;
+        _config = state.Config;
+        if (ThemeManager.CurrentSkin != _config.Skin)
+        {
+            ThemeManager.ApplySkin(_config.Skin);
+        }
+        ApplySurfaces(_config.Surfaces);
+        _mainWindow?.UpdateSystemState(state);
+        RefreshFastOnce();
+        CheckExitIfIdle();
+    }
+
+    private void OpenMainWindow()
+    {
+        if (_exiting) return;
+        if (_mainWindow is not null)
+        {
+            if (_mainWindow.WindowState == WindowState.Minimized)
+                _mainWindow.WindowState = WindowState.Normal;
+            _mainWindow.Activate();
+            return;
+        }
+
+        _mainWindow = new MainWindow(
+            ToggleModuleAsync,
+            UpdateSurfaces,
+            ChangeSkin,
+            UpdateConfig);
+
+        _mainWindow.Closed += async (_, _) =>
+        {
+            _mainWindow = null;
+            if (_exiting) return;
+
+            if (_client is not null)
+            {
+                await _client.SetUiPresenceAsync(false).ConfigureAwait(true);
+            }
+
+            if (!HasAnyVisibleSurface())
+            {
+                ExitUiOnly();
+                return;
+            }
+
+            UpdateFastTimerCadence();
+            MemoryTrimHelper.TrimCurrentProcessWorkingSet();
+        };
+
+        _mainWindow.Show();
+        _mainWindow.Activate();
+        UpdateFastTimerCadence();
+        _ = _client?.SetUiPresenceAsync(true);
+
+        if (_lastState is not null)
+            _mainWindow.UpdateSystemState(_lastState);
+        _mainWindow.UpdateFastTelemetry(_lastCore, _lastHw);
+        _ = RefreshSlowOnceAsync();
+    }
+
+    private bool HasAnyVisibleSurface()
+        => _mainWindow is not null
+        || _floatingWidget is not null
+        || _taskbarStrip is not null;
+
+    private void CheckExitIfIdle()
+    {
+        if (!_exiting && !HasAnyVisibleSurface())
+        {
+            ExitUiOnly();
+        }
+    }
+
+    private void UpdateFastTimerCadence()
+    {
+        if (_fastTimer is null) return;
+        var need1Sec = _mainWindow is not null || _floatingWidget is not null || _taskbarStrip is not null;
+        _fastTimer.Interval = TimeSpan.FromSeconds(need1Sec ? 1 : 2);
+    }
+
+    private void FastTimer_Tick(object? sender, EventArgs e) => RefreshFastOnce();
+
+    private async void SlowTimer_Tick(object? sender, EventArgs e) => await RefreshSlowOnceAsync().ConfigureAwait(true);
+
+    private void RefreshFastOnce()
+    {
+        if (_client is null || _exiting) return;
+        if (_client.TryReadSnapshots(out var core, out var hw))
+        {
+            _lastCore = core;
+            _lastHw = hw;
+        }
+
+        _mainWindow?.UpdateFastTelemetry(_lastCore, _lastHw);
+        _floatingWidget?.UpdateTelemetry(_lastCore, _lastHw);
+        if (_taskbarStrip is not null)
+        {
+            _taskbarStrip.SyncPosition();
+            _taskbarStrip.UpdateTelemetry(_lastCore);
+        }
+    }
+
+    private async Task RefreshSlowOnceAsync()
+    {
+        if (_client is null || _exiting || _mainWindow is null) return;
+
+        var state = await _client.GetSystemStateAsync().ConfigureAwait(true);
+        if (state is not null)
+        {
+            _lastState = state;
+            _config = state.Config;
+            _mainWindow?.UpdateSystemState(state);
+        }
+
+        if (_mainWindow is null) return;
+
+        if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.Overview)
+        {
+            var coreDetails = await _client.GetCoreDetailsAsync().ConfigureAwait(true);
+            if (coreDetails is not null)
+                _mainWindow?.UpdateCoreDetails(coreDetails);
+        }
+        else if (_mainWindow.ActiveTab == Views.MainWindow.TabKind.Hardware)
+        {
+            var hwDetails = await _client.GetHardwareDetailsAsync().ConfigureAwait(true);
+            if (hwDetails is not null)
+                _mainWindow?.UpdateHardwareDetails(hwDetails);
+        }
+    }
+
+    private async Task ToggleModuleAsync(ModuleId id, bool enabled)
+    {
+        if (_client is null) return;
+        await _client.SetModuleEnabledAsync(id, enabled).ConfigureAwait(true);
+        await RefreshSlowOnceAsync().ConfigureAwait(true);
+    }
+
+    private void UpdateSurfaces(SurfaceConfig surfaces)
+    {
+        _config.Surfaces = surfaces;
+        ApplySurfaces(surfaces);
+        _ = _client?.UpdateConfigAsync(_config);
+        CheckExitIfIdle();
+    }
+
+    private void UpdateConfig(AppConfig updated)
+    {
+        _config = updated;
+        ApplySurfaces(_config.Surfaces);
+        _ = _client?.UpdateConfigAsync(_config);
+        CheckExitIfIdle();
+    }
+
+    private void ChangeSkin(SkinId skin)
+    {
+        _config.Skin = skin;
+        ThemeManager.ApplySkin(skin);
+        _ = _client?.UpdateConfigAsync(_config);
+        RefreshFastOnce();
+    }
+
+    private void ApplySurfaces(SurfaceConfig surfaces)
+    {
+        if (surfaces.ShowFloatingWidget)
+        {
+            if (_floatingWidget is null)
+            {
+                _floatingWidget = new FloatingWidgetWindow(surfaces, (x, y) =>
+                {
+                    _config.Surfaces.WidgetX = x;
+                    _config.Surfaces.WidgetY = y;
+                    _ = _client?.UpdateConfigAsync(_config);
+                });
+                _floatingWidget.Show();
+            }
+            else
+            {
+                _floatingWidget.ApplyConfig(surfaces);
+            }
+        }
+        else if (_floatingWidget is not null)
+        {
+            _floatingWidget.Close();
+            _floatingWidget = null;
+        }
+
+        if (surfaces.ShowTaskbarStrip)
+        {
+            if (_taskbarStrip is null)
+            {
+                _taskbarStrip = new TaskbarStripWindow(surfaces.TaskbarOffsetX);
+                _taskbarStrip.Show();
+            }
+            else
+            {
+                _taskbarStrip.UpdateOffset(surfaces.TaskbarOffsetX);
+            }
+        }
+        else if (_taskbarStrip is not null)
+        {
+            _taskbarStrip.Close();
+            _taskbarStrip = null;
+        }
+
+        UpdateFastTimerCadence();
+    }
+
+    private void ExitUiOnly()
+    {
+        if (_exiting) return;
+        _exiting = true;
+        _fastTimer?.Stop();
+        _slowTimer?.Stop();
+        _uiPipeCts?.Cancel();
+        _floatingWidget?.Close();
+        _taskbarStrip?.Close();
+        _mainWindow?.Close();
+        _client?.Dispose();
+        _singleInstanceMutex?.Dispose();
+        Shutdown();
+    }
+}

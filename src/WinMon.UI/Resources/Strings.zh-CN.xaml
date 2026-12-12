@@ -1,0 +1,35 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="StrAppTitle">Windows 监视器</sys:String>
+    <sys:String x:Key="StrNavOverview">概览</sys:String>
+    <sys:String x:Key="StrNavHardware">硬件与风扇</sys:String>
+    <sys:String x:Key="StrNavModules">模块控制中心</sys:String>
+    <sys:String x:Key="StrNavSettings">设置</sys:String>
+
+    <sys:String x:Key="StrCpuTitle">处理器</sys:String>
+    <sys:String x:Key="StrMemoryTitle">物理内存</sys:String>
+    <sys:String x:Key="StrGpuTitle">图形处理器</sys:String>
+    <sys:String x:Key="StrNetworkTitle">网络吞吐</sys:String>
+    <sys:String x:Key="StrDiskTitle">存储磁盘</sys:String>
+    <sys:String x:Key="StrPerCoreTitle">逻辑核心负载</sys:String>
+    <sys:String x:Key="StrAdaptersTitle">活跃网卡</sys:String>
+
+    <sys:String x:Key="StrSensorsTitle">实时传感器</sys:String>
+    <sys:String x:Key="StrSmartTitle">存储健康</sys:String>
+    <sys:String x:Key="StrEnableHardware">启用硬件传感器模块</sys:String>
+    <sys:String x:Key="StrEnableCorePerf">启用核心性能模块</sys:String>
+
+    <sys:String x:Key="StrSurfacesTitle">常驻展示形态</sys:String>
+    <sys:String x:Key="StrWorkersTitle">后台功能模块</sys:String>
+    <sys:String x:Key="StrSkinTitle">界面皮肤</sys:String>
+    <sys:String x:Key="StrSkinPrecisionDark">精密深色</sys:String>
+    <sys:String x:Key="StrSkinCyberCockpit">赛博监控舱</sys:String>
+    <sys:String x:Key="StrSkinPrecisionLight">精密浅色</sys:String>
+
+    <sys:String x:Key="StrTrayShowDashboard">打开主仪表盘</sys:String>
+    <sys:String x:Key="StrTraySwitchSkin">切换界面皮肤</sys:String>
+    <sys:String x:Key="StrTrayFloatingWidget">桌面悬浮小组件</sys:String>
+    <sys:String x:Key="StrTrayTaskbarStrip">任务栏监控条</sys:String>
+    <sys:String x:Key="StrTrayExit">退出监视器</sys:String>
+</ResourceDictionary>

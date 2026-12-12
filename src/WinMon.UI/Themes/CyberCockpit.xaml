@@ -1,0 +1,78 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Radix UI Colors: Mauve Dark + Cyan Dark + Iris Dark + Jade/Amber/Ruby Dark -->
+    <Color x:Key="ColorStep1">#121113</Color>
+    <Color x:Key="ColorStep2">#1A191B</Color>
+    <Color x:Key="ColorStep3">#232225</Color>
+    <Color x:Key="ColorStep4">#2B292D</Color>
+    <Color x:Key="ColorStep5">#323035</Color>
+    <Color x:Key="ColorStep6">#3C393F</Color>
+    <Color x:Key="ColorStep7">#49474E</Color>
+    <Color x:Key="ColorStep8">#625F69</Color>
+    <Color x:Key="ColorStep11">#B5B2BC</Color>
+    <Color x:Key="ColorStep12">#EEEEF0</Color>
+
+    <Color x:Key="ColorAccent3">#0D2B36</Color>
+    <Color x:Key="ColorAccent6">#14576D</Color>
+    <Color x:Key="ColorAccent9">#00A2C7</Color>
+    <Color x:Key="ColorAccent11">#4CCCE6</Color>
+    <Color x:Key="ColorAccent12">#B6ECF7</Color>
+
+    <Color x:Key="ColorSecondary9">#5B5BD6</Color>
+    <Color x:Key="ColorSecondary11">#B1A9FF</Color>
+
+    <Color x:Key="ColorSuccess3">#122D28</Color>
+    <Color x:Key="ColorSuccess6">#226154</Color>
+    <Color x:Key="ColorSuccess9">#29A383</Color>
+    <Color x:Key="ColorSuccess11">#1FD8A4</Color>
+
+    <Color x:Key="ColorWarning3">#302008</Color>
+    <Color x:Key="ColorWarning6">#694910</Color>
+    <Color x:Key="ColorWarning9">#FFC53D</Color>
+    <Color x:Key="ColorWarning11">#FFCA16</Color>
+
+    <Color x:Key="ColorDanger3">#3D1620</Color>
+    <Color x:Key="ColorDanger6">#7D2A3F</Color>
+    <Color x:Key="ColorDanger9">#E54666</Color>
+    <Color x:Key="ColorDanger11">#FF949D</Color>
+
+    <Color x:Key="ColorWidgetGlass">#EB1A191B</Color>
+
+    <SolidColorBrush x:Key="BrushStep1" Color="{StaticResource ColorStep1}" />
+    <SolidColorBrush x:Key="BrushStep2" Color="{StaticResource ColorStep2}" />
+    <SolidColorBrush x:Key="BrushStep3" Color="{StaticResource ColorStep3}" />
+    <SolidColorBrush x:Key="BrushStep4" Color="{StaticResource ColorStep4}" />
+    <SolidColorBrush x:Key="BrushStep5" Color="{StaticResource ColorStep5}" />
+    <SolidColorBrush x:Key="BrushStep6" Color="{StaticResource ColorStep6}" />
+    <SolidColorBrush x:Key="BrushStep7" Color="{StaticResource ColorStep7}" />
+    <SolidColorBrush x:Key="BrushStep8" Color="{StaticResource ColorStep8}" />
+    <SolidColorBrush x:Key="BrushStep11" Color="{StaticResource ColorStep11}" />
+    <SolidColorBrush x:Key="BrushStep12" Color="{StaticResource ColorStep12}" />
+
+    <SolidColorBrush x:Key="BrushAccent3" Color="{StaticResource ColorAccent3}" />
+    <SolidColorBrush x:Key="BrushAccent6" Color="{StaticResource ColorAccent6}" />
+    <SolidColorBrush x:Key="BrushAccent9" Color="{StaticResource ColorAccent9}" />
+    <SolidColorBrush x:Key="BrushAccent11" Color="{StaticResource ColorAccent11}" />
+    <SolidColorBrush x:Key="BrushAccent12" Color="{StaticResource ColorAccent12}" />
+
+    <SolidColorBrush x:Key="BrushSecondary9" Color="{StaticResource ColorSecondary9}" />
+    <SolidColorBrush x:Key="BrushSecondary11" Color="{StaticResource ColorSecondary11}" />
+
+    <SolidColorBrush x:Key="BrushSuccess3" Color="{StaticResource ColorSuccess3}" />
+    <SolidColorBrush x:Key="BrushSuccess6" Color="{StaticResource ColorSuccess6}" />
+    <SolidColorBrush x:Key="BrushSuccess9" Color="{StaticResource ColorSuccess9}" />
+    <SolidColorBrush x:Key="BrushSuccess11" Color="{StaticResource ColorSuccess11}" />
+
+    <SolidColorBrush x:Key="BrushWarning3" Color="{StaticResource ColorWarning3}" />
+    <SolidColorBrush x:Key="BrushWarning6" Color="{StaticResource ColorWarning6}" />
+    <SolidColorBrush x:Key="BrushWarning9" Color="{StaticResource ColorWarning9}" />
+    <SolidColorBrush x:Key="BrushWarning11" Color="{StaticResource ColorWarning11}" />
+
+    <SolidColorBrush x:Key="BrushDanger3" Color="{StaticResource ColorDanger3}" />
+    <SolidColorBrush x:Key="BrushDanger6" Color="{StaticResource ColorDanger6}" />
+    <SolidColorBrush x:Key="BrushDanger9" Color="{StaticResource ColorDanger9}" />
+    <SolidColorBrush x:Key="BrushDanger11" Color="{StaticResource ColorDanger11}" />
+
+    <SolidColorBrush x:Key="BrushWidgetGlass" Color="{StaticResource ColorWidgetGlass}" />
+</ResourceDictionary>

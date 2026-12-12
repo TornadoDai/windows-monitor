@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>WinMon.Workers.Hardware</RootNamespace>
+    <AssemblyName>WinMon.Workers.Hardware</AssemblyName>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="LibreHardwareMonitorLib" />
+    <ProjectReference Include="..\WinMon.Contracts\WinMon.Contracts.csproj" />
+  </ItemGroup>
+</Project>

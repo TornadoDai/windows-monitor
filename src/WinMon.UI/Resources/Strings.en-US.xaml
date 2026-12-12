@@ -1,0 +1,35 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <sys:String x:Key="StrAppTitle">Windows Monitor</sys:String>
+    <sys:String x:Key="StrNavOverview">Overview</sys:String>
+    <sys:String x:Key="StrNavHardware">Hardware</sys:String>
+    <sys:String x:Key="StrNavModules">Modules</sys:String>
+    <sys:String x:Key="StrNavSettings">Settings</sys:String>
+
+    <sys:String x:Key="StrCpuTitle">Processor</sys:String>
+    <sys:String x:Key="StrMemoryTitle">Memory</sys:String>
+    <sys:String x:Key="StrGpuTitle">Graphics</sys:String>
+    <sys:String x:Key="StrNetworkTitle">Network</sys:String>
+    <sys:String x:Key="StrDiskTitle">Storage</sys:String>
+    <sys:String x:Key="StrPerCoreTitle">Logical Cores</sys:String>
+    <sys:String x:Key="StrAdaptersTitle">Adapters</sys:String>
+
+    <sys:String x:Key="StrSensorsTitle">Sensors</sys:String>
+    <sys:String x:Key="StrSmartTitle">SMART Health</sys:String>
+    <sys:String x:Key="StrEnableHardware">Enable Hardware Module</sys:String>
+    <sys:String x:Key="StrEnableCorePerf">Enable CorePerf Module</sys:String>
+
+    <sys:String x:Key="StrSurfacesTitle">Display Surfaces</sys:String>
+    <sys:String x:Key="StrWorkersTitle">Worker Modules</sys:String>
+    <sys:String x:Key="StrSkinTitle">Theme Skin</sys:String>
+    <sys:String x:Key="StrSkinPrecisionDark">Precision Dark</sys:String>
+    <sys:String x:Key="StrSkinCyberCockpit">Cyber Cockpit</sys:String>
+    <sys:String x:Key="StrSkinPrecisionLight">Precision Light</sys:String>
+
+    <sys:String x:Key="StrTrayShowDashboard">Open Dashboard</sys:String>
+    <sys:String x:Key="StrTraySwitchSkin">Switch Skin</sys:String>
+    <sys:String x:Key="StrTrayFloatingWidget">Floating Widget</sys:String>
+    <sys:String x:Key="StrTrayTaskbarStrip">Taskbar Strip</sys:String>
+    <sys:String x:Key="StrTrayExit">Exit Monitor</sys:String>
+</ResourceDictionary>
