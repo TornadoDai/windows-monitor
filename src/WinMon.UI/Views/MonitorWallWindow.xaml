@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:WinMon.UI.Controls"
         Title="Windows 监视器 - 全屏监控墙"
+        Icon="pack://application:,,,/Assets/WinMon.ico"
         WindowStyle="None"
         ResizeMode="NoResize"
         WindowStartupLocation="Manual"
@@ -12,7 +13,7 @@
         SnapsToDevicePixels="True"
         KeyDown="Window_KeyDown">
 
-    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Background="{DynamicResource BrushStep1}">
+    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Background="{DynamicResource BrushWallAmbientBg}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="44" />
@@ -71,7 +72,7 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Icon-First Controls -->
+                    <!-- Icon Controls -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Border Style="{StaticResource SegmentedTrackStyle}" Margin="0,0,8,0">
                             <StackPanel Orientation="Horizontal">
@@ -104,24 +105,27 @@
             <!-- Cockpit Content -->
             <Grid Grid.Row="1" Margin="14,10,14,12">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="2.65*" />
+                    <RowDefinition Height="2.75*" />
                     <RowDefinition Height="10" />
                     <RowDefinition Height="1.0*" />
                 </Grid.RowDefinitions>
 
-                <!-- Row 0: Symmetric Left CPU Wing | Center Multi-Ring + Radar | Right GPU Wing -->
+                <!-- Row 0: Symmetric Left CPU Wing | Center Reactor + PCB Traces + Radar/Scope | Right GPU Wing -->
                 <Grid Grid.Row="0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1.12*" />
                         <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="1.16*" />
+                        <ColumnDefinition Width="1.18*" />
                         <ColumnDefinition Width="10" />
                         <ColumnDefinition Width="1.12*" />
                     </Grid.ColumnDefinitions>
 
+                    <!-- Symmetric PCB circuit traces radiating out from center behind wings -->
+                    <controls:CircuitTraceBackdrop Grid.ColumnSpan="5" IsActive="{DynamicResource UseChamferedPanels}" IsHitTestVisible="False" />
+
                     <!-- LEFT WING: CPU COMMAND PANEL -->
                     <controls:ChamferedPanel Grid.Column="0" IsChamfered="{DynamicResource UseChamferedPanels}">
-                        <Grid Margin="14,11">
+                        <Grid Margin="14,10">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -131,48 +135,52 @@
                             </Grid.RowDefinitions>
 
                             <!-- Header -->
-                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid Grid.Row="0" Margin="0,0,0,6">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource BrushAccent9}" StrokeThickness="1.5" Data="{StaticResource IconCpu}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="TxtWallCpuModel" Text="CPU" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" MaxWidth="250" VerticalAlignment="Center" />
+                                    <Border Width="22" Height="22" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,8,0">
+                                        <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconCpu}" />
+                                    </Border>
+                                    <TextBlock x:Name="TxtWallCpuModel" Text="CPU" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" MaxWidth="240" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <Border HorizontalAlignment="Right" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="6,1" VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtWallThreadsTag" Text="16T" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" />
                                 </Border>
                             </Grid>
 
-                            <!-- Dual Centered Ring Dials -->
-                            <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,8">
-                                <controls:RadialRingGauge x:Name="RingWallCpu" Width="98" Height="98" RingThickness="7" ShowTicks="True"
+                            <!-- Dual Double-Ring Glowing Hardware Dials -->
+                            <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,6">
+                                <controls:RadialRingGauge x:Name="RingWallCpu" Width="106" Height="106" RingThickness="7.5" ShowTicks="True"
                                                           TrackBrush="{DynamicResource BrushStep4}" ArcBrush="{DynamicResource BrushAccent9}"
-                                                          CenterSubText="CPU" CenterText="0%" HorizontalAlignment="Center" />
-                                <controls:RadialRingGauge x:Name="RingWallCpuTemp" Width="98" Height="98" RingThickness="7" ShowTicks="True"
+                                                          CenterTextBrush="{DynamicResource BrushAccent11}"
+                                                          CenterSubText="CPU LOAD" CenterText="0%" HorizontalAlignment="Center" />
+                                <controls:RadialRingGauge x:Name="RingWallCpuTemp" Width="106" Height="106" RingThickness="7.5" ShowTicks="True"
                                                           TrackBrush="{DynamicResource BrushStep4}" ArcBrush="{DynamicResource BrushWarning9}"
-                                                          CenterSubText="TEMP" CenterText="--" HorizontalAlignment="Center" />
+                                                          CenterTextBrush="{DynamicResource BrushWarning11}"
+                                                          CenterSubText="CPU TEMP" CenterText="--" HorizontalAlignment="Center" />
                             </UniformGrid>
 
-                            <!-- 4 Compact Icon+Numeral Telemetry Pills -->
-                            <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,8">
+                            <!-- 4 Icon Telemetry Pills -->
+                            <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,6">
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" ToolTip="主频">
                                     <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconActivity}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                     <TextBlock x:Name="TxtCpuFreq" Text="--" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" ToolTip="峰值核心">
                                     <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.4" Data="{StaticResource IconGauge}" Margin="0,0,4,0" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="TxtCpuPeak" Text="C0" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                    <TextBlock x:Name="TxtCpuPeak" Text="C01" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" ToolTip="封装功耗">
                                     <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconBolt}" Margin="0,0,4,0" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="TxtCpuW" Text="-- W" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                    <TextBlock x:Name="TxtCpuW" Text="--W" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" ToolTip="主风扇转速">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" ToolTip="主风扇">
                                     <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushStep11}" StrokeThickness="1.4" Data="{StaticResource IconFan}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                     <TextBlock x:Name="TxtCpuFan" Text="--" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                 </StackPanel>
                             </UniformGrid>
 
                             <!-- 4x4 Segmented LED Core Matrix -->
-                            <ItemsControl Grid.Row="3" x:Name="WallCoreList" Margin="0,0,0,8">
+                            <ItemsControl Grid.Row="3" x:Name="WallCoreList" Margin="0,0,0,6">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <UniformGrid Columns="4" />
@@ -185,37 +193,33 @@
                                                 <TextBlock Text="{Binding Label}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                                                 <TextBlock Text="{Binding ValueText}" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Right" />
                                             </Grid>
-                                            <controls:SegmentedLedBar Value="{Binding Percent}" Segments="8" Height="5" EnableNeonGlow="{DynamicResource ChartEnableNeonGlow}" />
+                                            <controls:SegmentedLedBar Value="{Binding Percent}" Segments="10" Height="5" EnableNeonGlow="{DynamicResource ChartEnableNeonGlow}" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- Bottom CPU Live Waveform -->
+                            <!-- Bottom CPU Oscilloscope -->
                             <Border Grid.Row="4" Style="{StaticResource InnerWellStyle}" Padding="4">
-                                <controls:SmoothAreaChart x:Name="ChartCpuWave" />
+                                <controls:SmoothAreaChart x:Name="ChartCpuWave" ShowSquareGrid="True" CompactMode="True" />
                             </Border>
                         </Grid>
                     </controls:ChamferedPanel>
 
-                    <!-- CENTER STAGE: MULTI-RING DIAL + DISTRIBUTION BAR + 6-AXIS RADAR + WAVEFORM -->
+                    <!-- CENTER STAGE: 7-LAYER REACTOR DIAL + POWER BAR + 6-AXIS RADAR + OSCILLOSCOPE -->
                     <Grid Grid.Column="2">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="1.18*" />
+                            <RowDefinition Height="1.22*" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="1.0*" />
                         </Grid.RowDefinitions>
 
-                        <!-- Centerpiece Concentric HUD Dial over Circuit Trace Backdrop -->
-                        <Grid Grid.Row="0">
-                            <Border Background="{DynamicResource BrushCircuitBackdrop}" IsHitTestVisible="False" />
-                            <controls:ConcentricCoreDial x:Name="CenterDial" Width="212" Height="212" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Grid>
+                        <controls:ConcentricCoreDial Grid.Row="0" x:Name="CenterDial" Width="226" Height="226" HorizontalAlignment="Center" VerticalAlignment="Center" />
 
                         <!-- Stacked Distribution Bar -->
-                        <controls:ChamferedPanel Grid.Row="1" IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,6,0,8">
-                            <StackPanel Margin="12,8">
-                                <Grid Height="9" ClipToBounds="True" Margin="0,0,0,6">
+                        <controls:ChamferedPanel Grid.Row="1" IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,4,0,8">
+                            <StackPanel Margin="12,7">
+                                <Grid Height="9" ClipToBounds="True" Margin="0,0,0,5">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition x:Name="DistCpuCol" Width="25*" />
                                         <ColumnDefinition x:Name="DistGpuCol" Width="25*" />
@@ -230,26 +234,26 @@
 
                                 <UniformGrid Columns="4">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushAccent9}" StrokeThickness="1.5" Data="{StaticResource IconCpu}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconCpu}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                         <TextBlock x:Name="TxtDistCpu" Text="0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary9}" StrokeThickness="1.5" Data="{StaticResource IconGpu}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconGpu}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                         <TextBlock x:Name="TxtDistGpu" Text="0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess9}" StrokeThickness="1.5" Data="{StaticResource IconRam}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconRam}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                         <TextBlock x:Name="TxtDistMem" Text="0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushWarning9}" StrokeThickness="1.5" Data="{StaticResource IconDisk}" Margin="0,0,4,0" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="TxtDistDisk" Text="0 MB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" />
+                                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconDisk}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="TxtDistDisk" Text="0M" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" />
                                     </StackPanel>
                                 </UniformGrid>
                             </StackPanel>
                         </controls:ChamferedPanel>
 
-                        <!-- Lower Center: 6-Axis Radar + Cooling/Disk Waveform -->
+                        <!-- Lower Center: 6-Axis Radar + Symmetric Multi-Wave Bus Oscilloscope -->
                         <Grid Grid.Row="2">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="1.05*" />
@@ -267,14 +271,14 @@
                                         <RowDefinition Height="*" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <controls:SmoothAreaChart Grid.Row="0" x:Name="ChartCenterWave" AutoScaleY="True" />
+                                    <controls:MultiWaveScope Grid.Row="0" x:Name="BusOscilloscope" />
                                     <Grid Grid.Row="1" Margin="2,4,2,0">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconTemp}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                            <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconTemp}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                             <TextBlock x:Name="TxtCenterTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" />
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.4" Data="{StaticResource IconFan}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                            <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconFan}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                             <TextBlock x:Name="TxtCenterFan" Text="-- RPM" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" />
                                         </StackPanel>
                                     </Grid>
@@ -283,9 +287,9 @@
                         </Grid>
                     </Grid>
 
-                    <!-- RIGHT WING: GPU & TOP RESOURCE COMMAND PANEL -->
+                    <!-- RIGHT WING: GPU COMMAND PANEL -->
                     <controls:ChamferedPanel Grid.Column="4" IsChamfered="{DynamicResource UseChamferedPanels}">
-                        <Grid Margin="14,11">
+                        <Grid Margin="14,10">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -295,28 +299,32 @@
                             </Grid.RowDefinitions>
 
                             <!-- Header -->
-                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid Grid.Row="0" Margin="0,0,0,6">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary9}" StrokeThickness="1.5" Data="{StaticResource IconGpu}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="GPU // 图形加速" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                    <Border Width="22" Height="22" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushSecondary9}" BorderThickness="0.5" Margin="0,0,8,0">
+                                        <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.4" Data="{StaticResource IconGpu}" />
+                                    </Border>
+                                    <TextBlock Text="GPU // GRAPHICS" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <Border HorizontalAlignment="Right" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushSecondary9}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="6,1" VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtWallVramBadge" Text="8 GB" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" />
                                 </Border>
                             </Grid>
 
-                            <!-- Dual Centered Ring Dials -->
-                            <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,8">
-                                <controls:RadialRingGauge x:Name="RingWallGpu" Width="98" Height="98" RingThickness="7" ShowTicks="True"
+                            <!-- Dual Double-Ring Glowing Hardware Dials -->
+                            <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,6">
+                                <controls:RadialRingGauge x:Name="RingWallGpu" Width="106" Height="106" RingThickness="7.5" ShowTicks="True"
                                                           TrackBrush="{DynamicResource BrushStep4}" ArcBrush="{DynamicResource BrushSecondary9}"
-                                                          CenterSubText="GPU" CenterText="0%" HorizontalAlignment="Center" />
-                                <controls:RadialRingGauge x:Name="RingWallGpuTemp" Width="98" Height="98" RingThickness="7" ShowTicks="True"
+                                                          CenterTextBrush="{DynamicResource BrushSecondary11}"
+                                                          CenterSubText="GPU LOAD" CenterText="0%" HorizontalAlignment="Center" />
+                                <controls:RadialRingGauge x:Name="RingWallGpuTemp" Width="106" Height="106" RingThickness="7.5" ShowTicks="True"
                                                           TrackBrush="{DynamicResource BrushStep4}" ArcBrush="{DynamicResource BrushWarning9}"
-                                                          CenterSubText="VRAM" CenterText="0%" HorizontalAlignment="Center" />
+                                                          CenterTextBrush="{DynamicResource BrushWarning11}"
+                                                          CenterSubText="GPU TEMP" CenterText="--" HorizontalAlignment="Center" />
                             </UniformGrid>
 
-                            <!-- VRAM Progress + Telemetry -->
-                            <StackPanel Grid.Row="2" Margin="0,0,0,8">
+                            <!-- VRAM Progress Bar & Telemetry -->
+                            <StackPanel Grid.Row="2" Margin="0,0,0,6">
                                 <Grid Margin="0,0,0,4">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.4" Data="{StaticResource IconRam}" Margin="0,0,5,0" VerticalAlignment="Center" />
@@ -324,12 +332,12 @@
                                     </StackPanel>
                                     <TextBlock x:Name="TxtWallVramDetail" Text="0 / 0 GB" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Right" />
                                 </Grid>
-                                <ProgressBar x:Name="BarWallVram" Height="7" Maximum="100" Value="0" Foreground="{DynamicResource BrushPowerGradient}" Margin="0,0,0,6" />
+                                <ProgressBar x:Name="BarWallVram" Height="8" Maximum="100" Value="0" Foreground="{DynamicResource BrushVramGradient}" Margin="0,0,0,6" />
 
                                 <UniformGrid Columns="3">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" ToolTip="GPU 功耗">
                                         <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconBolt}" Margin="0,0,4,0" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="TxtGpuW" Text="-- W" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                        <TextBlock x:Name="TxtGpuW" Text="--W" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" ToolTip="GPU 风扇">
                                         <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushStep11}" StrokeThickness="1.4" Data="{StaticResource IconFan}" Margin="0,0,4,0" VerticalAlignment="Center" />
@@ -357,27 +365,27 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- Bottom GPU Live Waveform -->
+                            <!-- Bottom GPU Oscilloscope -->
                             <Border Grid.Row="4" Style="{StaticResource InnerWellStyle}" Padding="4">
-                                <controls:SmoothAreaChart x:Name="ChartGpuWave" />
+                                <controls:SmoothAreaChart x:Name="ChartGpuWave" ShowSquareGrid="True" CompactMode="True" />
                             </Border>
                         </Grid>
                     </controls:ChamferedPanel>
                 </Grid>
 
-                <!-- Row 1: Bottom 3 Compact Telemetry Wings (Memory | Storage | Network) -->
+                <!-- Row 1: Bottom 3 Compact Telemetry Wings (Memory | Storage + IOPS | Network + 2x2 Fan Bay) -->
                 <Grid Grid.Row="2">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="1*" />
                         <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="1.12*" />
+                        <ColumnDefinition Width="1.15*" />
                         <ColumnDefinition Width="10" />
                         <ColumnDefinition Width="1*" />
                     </Grid.ColumnDefinitions>
 
                     <!-- Bottom Left: MEMORY -->
                     <controls:ChamferedPanel Grid.Column="0" IsChamfered="{DynamicResource UseChamferedPanels}">
-                        <Grid Margin="14,10">
+                        <Grid Margin="14,9">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -385,63 +393,86 @@
                             </Grid.RowDefinitions>
                             <Grid Grid.Row="0" Margin="0,0,0,5">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess9}" StrokeThickness="1.5" Data="{StaticResource IconRam}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <Border Width="18" Height="18" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushSuccess3}" Margin="0,0,7,0">
+                                        <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconRam}" />
+                                    </Border>
                                     <TextBlock Text="MEMORY" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                 </StackPanel>
                                 <TextBlock x:Name="TxtWallMemCompact" Text="0 / 0 GB" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
                             <ProgressBar Grid.Row="1" x:Name="BarWallMem" Height="6" Maximum="100" Value="0" Foreground="{DynamicResource BrushSuccess9}" Margin="0,0,0,6" />
                             <Border Grid.Row="2" Style="{StaticResource InnerWellStyle}" Padding="4">
-                                <controls:SmoothAreaChart x:Name="ChartMemMini" />
+                                <controls:SmoothAreaChart x:Name="ChartMemMini" ShowSquareGrid="True" CompactMode="True" />
                             </Border>
                         </Grid>
                     </controls:ChamferedPanel>
 
-                    <!-- Bottom Center: STORAGE -->
+                    <!-- Bottom Center: STORAGE + IOPS EQUALIZER -->
                     <controls:ChamferedPanel Grid.Column="2" IsChamfered="{DynamicResource UseChamferedPanels}">
-                        <Grid Margin="14,10">
+                        <Grid Margin="14,9">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <Grid Grid.Row="0" Margin="0,0,0,5">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushWarning9}" StrokeThickness="1.5" Data="{StaticResource IconDisk}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <Border Width="18" Height="18" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushWarning3}" Margin="0,0,7,0">
+                                        <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconDisk}" />
+                                    </Border>
                                     <TextBlock Text="STORAGE" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                 </StackPanel>
                                 <TextBlock x:Name="TxtWallDiskIoCompact" Text="R 0 | W 0 MB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
-                            <ItemsControl Grid.Row="1" x:Name="WallDiskList" VerticalAlignment="Center">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,0,0,5">
-                                            <Grid Margin="0,0,0,2">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Border Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="5,0" Margin="0,0,6,0">
-                                                        <TextBlock Text="{Binding DriveTag}" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" />
-                                                    </Border>
-                                                    <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding CapacityText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                            </Grid>
-                                            <ProgressBar Height="5" Maximum="100" Value="{Binding UsedPercent}" Foreground="{DynamicResource BrushAccent9}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="68" />
+                                </Grid.ColumnDefinitions>
+                                <ItemsControl Grid.Column="0" x:Name="WallDiskList" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,4">
+                                                <Grid Margin="0,0,0,2">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Border Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="5,0" Margin="0,0,6,0">
+                                                            <TextBlock Text="{Binding DriveTag}" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding CapacityText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                </Grid>
+                                                <ProgressBar Height="5" Maximum="100" Value="{Binding UsedPercent}" Foreground="{DynamicResource BrushAccent9}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Border Grid.Column="1" Style="{StaticResource InnerWellStyle}" Padding="6">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <controls:MiniEqualizerBars Grid.Row="0" x:Name="DiskIopsBars" />
+                                        <TextBlock Grid.Row="1" Text="IOPS" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                                    </Grid>
+                                </Border>
+                            </Grid>
                         </Grid>
                     </controls:ChamferedPanel>
 
-                    <!-- Bottom Right: NETWORK & COOLING -->
+                    <!-- Bottom Right: NETWORK + 2x2 MECHANICAL FAN BAY -->
                     <controls:ChamferedPanel Grid.Column="4" IsChamfered="{DynamicResource UseChamferedPanels}">
-                        <Grid Margin="14,10">
+                        <Grid Margin="14,9">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <Grid Grid.Row="0" Margin="0,0,0,5">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent9}" StrokeThickness="1.5" Data="{StaticResource IconNetwork}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <Border Width="18" Height="18" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushAccent3}" Margin="0,0,7,0">
+                                        <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconNetwork}" />
+                                    </Border>
                                     <TextBlock Text="NETWORK" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                 </StackPanel>
                                 <TextBlock x:Name="TxtNetCompact" Text="↓ 0 | ↑ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -452,17 +483,30 @@
                                     <ColumnDefinition Width="96" />
                                 </Grid.ColumnDefinitions>
                                 <Border Grid.Column="0" Style="{StaticResource InnerWellStyle}" Padding="4" Margin="0,0,8,0">
-                                    <controls:SmoothAreaChart x:Name="ChartNetMini" AutoScaleY="True" />
+                                    <controls:SmoothAreaChart x:Name="ChartNetMini" ShowSquareGrid="True" CompactMode="True" AutoScaleY="True" />
                                 </Border>
-                                <Border Grid.Column="1" Style="{StaticResource InnerWellStyle}" Padding="6">
-                                    <StackPanel VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,4">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.3" Data="{StaticResource IconFan}" Margin="0,0,5,0" VerticalAlignment="Center" />
-                                            <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.3" Data="{StaticResource IconFan}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <TextBlock x:Name="TxtNetFanSummary" Text="-- RPM" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" />
-                                        <TextBlock x:Name="TxtNicName" Text="NIC" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                                    </StackPanel>
+                                <Border Grid.Column="1" Style="{StaticResource InnerWellStyle}" Padding="5">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <UniformGrid Grid.Row="0" Columns="2" Rows="2" VerticalAlignment="Center">
+                                            <Border Background="{DynamicResource BrushStep2}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Margin="2" Padding="3">
+                                                <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.3" Data="{StaticResource IconFan}" />
+                                            </Border>
+                                            <Border Background="{DynamicResource BrushStep2}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Margin="2" Padding="3">
+                                                <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.3" Data="{StaticResource IconFan}" />
+                                            </Border>
+                                            <Border Background="{DynamicResource BrushStep2}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Margin="2" Padding="3">
+                                                <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.3" Data="{StaticResource IconFan}" />
+                                            </Border>
+                                            <Border Background="{DynamicResource BrushStep2}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Margin="2" Padding="3">
+                                                <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.3" Data="{StaticResource IconFan}" />
+                                            </Border>
+                                        </UniformGrid>
+                                        <TextBlock Grid.Row="1" x:Name="TxtNetFanSummary" Text="-- RPM" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,3,0,0" />
+                                    </Grid>
                                 </Border>
                             </Grid>
                         </Grid>

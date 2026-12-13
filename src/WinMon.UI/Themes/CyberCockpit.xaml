@@ -62,30 +62,43 @@
     <SolidColorBrush x:Key="BrushStep8" Color="{StaticResource ColorStep8}" />
     <SolidColorBrush x:Key="BrushStep11" Color="{StaticResource ColorStep11}" />
     <SolidColorBrush x:Key="BrushStep12" Color="{StaticResource ColorStep12}" />
-    <SolidColorBrush x:Key="BrushCardBorder" Color="#255B75" />
-    <SolidColorBrush x:Key="BrushSidebarBg" Color="#080F18" />
+    <SolidColorBrush x:Key="BrushCardBorder" Color="#2B5D75" />
+    <SolidColorBrush x:Key="BrushCardInnerBorder" Color="#183648" />
+    <SolidColorBrush x:Key="BrushSidebarBg" Color="#070E17" />
+
+    <RadialGradientBrush x:Key="BrushWallAmbientBg" Center="0.5,0.42" GradientOrigin="0.5,0.42" RadiusX="0.65" RadiusY="0.65">
+        <GradientStop Color="#122C3E" Offset="0" />
+        <GradientStop Color="#07101A" Offset="0.58" />
+        <GradientStop Color="#04080E" Offset="1" />
+    </RadialGradientBrush>
 
     <LinearGradientBrush x:Key="BrushCardBg" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#101A28" Offset="0" />
-        <GradientStop Color="#091019" Offset="1" />
+        <GradientStop Color="#EB0F1A26" Offset="0" />
+        <GradientStop Color="#F5080F17" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="BrushCardTopSheen" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#00E5FF" Offset="0" />
-        <GradientStop Color="#B44CFF" Offset="0.5" />
-        <GradientStop Color="#FF8C1A" Offset="1" />
+        <GradientStop Color="#0000E5FF" Offset="0" />
+        <GradientStop Color="#6600E5FF" Offset="0.5" />
+        <GradientStop Color="#0000E5FF" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="BrushHeaderHighlight" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#00E5FF" Offset="0" />
-        <GradientStop Color="#B44CFF" Offset="0.52" />
-        <GradientStop Color="#FF8C1A" Offset="1" />
+        <GradientStop Color="#0000E5FF" Offset="0" />
+        <GradientStop Color="#BB00E5FF" Offset="0.5" />
+        <GradientStop Color="#0000E5FF" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="BrushPowerGradient" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#00E5FF" Offset="0" />
-        <GradientStop Color="#B44CFF" Offset="0.55" />
+        <GradientStop Color="#B44CFF" Offset="0.6" />
         <GradientStop Color="#FF8C1A" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="BrushVramGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#7E22CE" Offset="0" />
+        <GradientStop Color="#C026D3" Offset="0.55" />
+        <GradientStop Color="#E879F9" Offset="1" />
     </LinearGradientBrush>
 
     <DrawingBrush x:Key="BrushCanvasGrid" TileMode="Tile" Viewport="0,0,36,36" ViewportUnits="Absolute">

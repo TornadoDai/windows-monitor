@@ -63,7 +63,13 @@
     <SolidColorBrush x:Key="BrushStep11" Color="{StaticResource ColorStep11}" />
     <SolidColorBrush x:Key="BrushStep12" Color="{StaticResource ColorStep12}" />
     <SolidColorBrush x:Key="BrushCardBorder" Color="#D8DCE4" />
+    <SolidColorBrush x:Key="BrushCardInnerBorder" Color="Transparent" />
     <SolidColorBrush x:Key="BrushSidebarBg" Color="#F7F8FA" />
+    <SolidColorBrush x:Key="BrushWallAmbientBg" Color="#ECEEF2" />
+    <LinearGradientBrush x:Key="BrushVramGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#4F46E5" Offset="0" />
+        <GradientStop Color="#7C3AED" Offset="1" />
+    </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="BrushCardBg" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#FFFFFF" Offset="0" />

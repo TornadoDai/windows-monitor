@@ -153,33 +153,39 @@ public partial class App : Application
             auditWall.UpdateCoreDetails(details);
         }
 
-        for (var i = 0; i < 20; i++)
+        var rng = new Random(2026);
+        double curCpu = 42.0, curGpu = 58.0, curDiskR = 18.0, curDiskW = 6.0, curNetR = 420.0, curNetT = 110.0;
+        for (var i = 0; i < 24; i++)
         {
-            var t = i / 19.0 * Math.PI * 2.0;
-            var cpu = Math.Clamp(_lastCore.CpuTotalPercent + Math.Sin(t * 1.7) * 18.0 + 48.0, 8, 94);
-            var gpu = Math.Clamp(_lastCore.Gpu3DPercent + Math.Cos(t * 1.3) * 16.0 + 58.0, 10, 96);
+            curCpu = Math.Clamp(curCpu + (rng.NextDouble() - 0.46) * 22.0, 18, 89);
+            curGpu = Math.Clamp(curGpu + (rng.NextDouble() - 0.45) * 18.0, 28, 94);
+            curDiskR = Math.Clamp(curDiskR + (rng.NextDouble() - 0.48) * 18.0, 1.5, 48.0);
+            curDiskW = Math.Clamp(curDiskW + (rng.NextDouble() - 0.48) * 9.0, 0.5, 22.0);
+            curNetR = Math.Clamp(curNetR + (rng.NextDouble() - 0.48) * 420.0, 80, 1650);
+            curNetT = Math.Clamp(curNetT + (rng.NextDouble() - 0.48) * 120.0, 25, 450);
+
             var snap = new WinMon.Contracts.Ipc.CorePerfSnapshot
             {
-                CpuTotalPercent = (float)cpu,
-                CpuFrequencyMhz = _lastCore.CpuFrequencyMhz > 0 ? _lastCore.CpuFrequencyMhz : 4850,
+                CpuTotalPercent = (float)curCpu,
+                CpuFrequencyMhz = _lastCore.CpuFrequencyMhz > 0 ? _lastCore.CpuFrequencyMhz : 4950,
                 MemTotalBytes = _lastCore.MemTotalBytes > 0 ? _lastCore.MemTotalBytes : 33_718_000_000UL,
                 MemUsedBytes = _lastCore.MemUsedBytes > 0 ? _lastCore.MemUsedBytes : 16_800_000_000UL,
-                Gpu3DPercent = (float)gpu,
+                Gpu3DPercent = (float)curGpu,
                 GpuVramTotalBytes = _lastCore.GpuVramTotalBytes > 0 ? _lastCore.GpuVramTotalBytes : 8_589_934_592UL,
                 GpuVramUsedBytes = _lastCore.GpuVramUsedBytes > 0 ? _lastCore.GpuVramUsedBytes : 4_620_000_000UL,
-                DiskReadBytesPerSec = (ulong)(Math.Max(0.2, 24.0 + Math.Sin(t * 2.1) * 18.0) * 1024 * 1024),
-                DiskWriteBytesPerSec = (ulong)(Math.Max(0.1, 8.0 + Math.Cos(t * 1.9) * 6.0) * 1024 * 1024),
-                NetRxBytesPerSec = (ulong)(Math.Max(15, 650 + Math.Sin(t * 2.4) * 520) * 1024),
-                NetTxBytesPerSec = (ulong)(Math.Max(5, 180 + Math.Cos(t * 1.8) * 120) * 1024)
+                DiskReadBytesPerSec = (ulong)(curDiskR * 1024 * 1024),
+                DiskWriteBytesPerSec = (ulong)(curDiskW * 1024 * 1024),
+                NetRxBytesPerSec = (ulong)(curNetR * 1024),
+                NetTxBytesPerSec = (ulong)(curNetT * 1024)
             };
             var hwSnap = new WinMon.Contracts.Ipc.HardwareSnapshot
             {
-                CpuPackageTempC = (float)(60.0 + Math.Sin(t) * 5.0),
-                CpuPackagePowerW = (float)(98.0 + Math.Sin(t) * 24.0),
-                GpuCoreTempC = (float)(65.0 + Math.Cos(t) * 4.0),
-                GpuPowerW = (float)(215.0 + Math.Cos(t) * 35.0),
-                PrimaryFanRpm = (float)(1760 + Math.Sin(t) * 90),
-                GpuFanRpm = (float)(2080 + Math.Cos(t) * 110)
+                CpuPackageTempC = (float)(56.0 + curCpu * 0.14),
+                CpuPackagePowerW = (float)(65.0 + curCpu * 0.85),
+                GpuCoreTempC = (float)(58.0 + curGpu * 0.13),
+                GpuPowerW = (float)(120.0 + curGpu * 1.9),
+                PrimaryFanRpm = (float)(1320 + curCpu * 6.5),
+                GpuFanRpm = (float)(1480 + curGpu * 7.2)
             };
             auditWall.UpdateFastTelemetry(snap, hwSnap);
         }

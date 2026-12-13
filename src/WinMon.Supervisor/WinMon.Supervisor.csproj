@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <RootNamespace>WinMon.Supervisor</RootNamespace>
     <AssemblyName>WinMon.Supervisor</AssemblyName>
+    <ApplicationIcon>..\WinMon.UI\Assets\WinMon.ico</ApplicationIcon>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
     <TieredPGO>false</TieredPGO>

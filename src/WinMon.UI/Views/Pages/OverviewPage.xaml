@@ -64,6 +64,7 @@
                         </StackPanel>
                         <controls:RadialRingGauge x:Name="RingCpu" Grid.Column="1" Width="56" Height="56" RingThickness="5" ShowTicks="True"
                                                   TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushAccent9}"
+                                                  CenterTextBrush="{DynamicResource BrushAccent11}"
                                                   CenterText="0%" VerticalAlignment="Center" HorizontalAlignment="Right" />
                     </Grid>
                 </controls:ChamferedPanel>
@@ -85,6 +86,7 @@
                         </StackPanel>
                         <controls:RadialRingGauge x:Name="RingMem" Grid.Column="1" Width="56" Height="56" RingThickness="5" ShowTicks="True"
                                                   TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushSuccess9}"
+                                                  CenterTextBrush="{DynamicResource BrushSuccess11}"
                                                   CenterText="0%" VerticalAlignment="Center" HorizontalAlignment="Right" />
                     </Grid>
                 </controls:ChamferedPanel>
@@ -106,6 +108,7 @@
                         </StackPanel>
                         <controls:RadialRingGauge x:Name="RingGpu" Grid.Column="1" Width="56" Height="56" RingThickness="5" ShowTicks="True"
                                                   TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushSecondary9}"
+                                                  CenterTextBrush="{DynamicResource BrushSecondary11}"
                                                   CenterText="0%" VerticalAlignment="Center" HorizontalAlignment="Right" />
                     </Grid>
                 </controls:ChamferedPanel>
@@ -127,6 +130,7 @@
                         </StackPanel>
                         <controls:RadialRingGauge x:Name="RingNet" Grid.Column="1" Width="56" Height="56" RingThickness="5" ShowTicks="True"
                                                   TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushWarning9}"
+                                                  CenterTextBrush="{DynamicResource BrushWarning11}"
                                                   CenterText="↓" VerticalAlignment="Center" HorizontalAlignment="Right" />
                     </Grid>
                 </controls:ChamferedPanel>

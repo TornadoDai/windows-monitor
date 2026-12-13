@@ -29,6 +29,8 @@ public sealed class SmoothAreaChart : FrameworkElement
     private double? _verticalMarkerRatio;
     private string? _verticalMarkerText;
     private bool _enableNeonGlow;
+    private bool _showSquareGrid;
+    private bool _compactMode;
 
     public SmoothAreaChart()
     {
@@ -89,6 +91,18 @@ public sealed class SmoothAreaChart : FrameworkElement
         set { _enableNeonGlow = value; InvalidateVisual(); }
     }
 
+    public bool ShowSquareGrid
+    {
+        get => _showSquareGrid;
+        set { _showSquareGrid = value; InvalidateVisual(); }
+    }
+
+    public bool CompactMode
+    {
+        get => _compactMode;
+        set { _compactMode = value; InvalidateVisual(); }
+    }
+
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
@@ -126,10 +140,10 @@ public sealed class SmoothAreaChart : FrameworkElement
 
     private Rect GetPlotRect()
     {
-        const double leftMargin = 46;
-        const double rightMargin = 14;
-        const double topMargin = 12;
-        const double bottomMargin = 24;
+        var leftMargin = _compactMode ? 34.0 : 46.0;
+        var rightMargin = _compactMode ? 8.0 : 14.0;
+        var topMargin = _compactMode ? 8.0 : 12.0;
+        var bottomMargin = _compactMode ? (_xAxisLabels.Count >= 2 ? 18.0 : 6.0) : 24.0;
         var w = Math.Max(0, ActualWidth - leftMargin - rightMargin);
         var h = Math.Max(0, ActualHeight - topMargin - bottomMargin);
         return new Rect(leftMargin, topMargin, w, h);
@@ -158,9 +172,23 @@ public sealed class SmoothAreaChart : FrameworkElement
         ComputeRange(out var minY, out var maxY);
         var spanY = Math.Max(0.001, maxY - minY);
 
-        // Horizontal gridlines (4 divisions) + Y labels
+        // Horizontal gridlines (4 divisions) + optional square oscilloscope grid
         var dashedPen = new Pen(gridBrush, 0.5) { DashStyle = new DashStyle([3, 4], 0) };
         var baselinePen = new Pen(gridBrush, 0.75);
+        if (_showSquareGrid)
+        {
+            var sqPen = new Pen(gridBrush, 0.45);
+            dc.PushOpacity(0.28);
+            for (var x = plot.Left + 20; x < plot.Right; x += 20)
+            {
+                dc.DrawLine(sqPen, new Point(x, plot.Top), new Point(x, plot.Bottom));
+            }
+            for (var y = plot.Top + 20; y < plot.Bottom; y += 20)
+            {
+                dc.DrawLine(sqPen, new Point(plot.Left, y), new Point(plot.Right, y));
+            }
+            dc.Pop();
+        }
         for (var step = 0; step <= 4; step++)
         {
             var ratio = step / 4.0;

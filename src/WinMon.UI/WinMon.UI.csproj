@@ -4,10 +4,14 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>WinMon.UI</RootNamespace>
     <AssemblyName>WinMon.UI</AssemblyName>
+    <ApplicationIcon>Assets\WinMon.ico</ApplicationIcon>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\WinMon.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\WinMon.Contracts\WinMon.Contracts.csproj" />
   </ItemGroup>
