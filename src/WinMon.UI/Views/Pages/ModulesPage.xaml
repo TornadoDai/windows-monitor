@@ -31,23 +31,28 @@
                 </Border>
             </UniformGrid>
 
-            <!-- Recommended One-Click Scene Presets -->
+            <!-- Recommended One-Click Scene Presets (Icon-First) -->
             <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
                 <StackPanel>
-                    <Grid Margin="0,0,0,10">
-                        <TextBlock Text="推荐场景配置 (一键应用)" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                        <TextBlock x:Name="TxtPresetStatus" Text="点击卡片自动配置常驻形态与后台模块" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                    </Grid>
+                    <TextBlock Text="推荐场景" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
                     <UniformGrid Columns="4">
-                        <RadioButton x:Name="RadPresetLite" GroupName="ScenePreset" Margin="0,0,6,0" Cursor="Hand" Click="PresetLite_Click">
+                        <RadioButton x:Name="RadPresetLite" GroupName="ScenePreset" Margin="0,0,6,0" Cursor="Hand" ToolTip="托盘 + 透明任务栏 | 仅核心性能" Click="PresetLite_Click">
                             <RadioButton.Template>
                                 <ControlTemplate TargetType="RadioButton">
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
-                                        <StackPanel>
-                                            <TextBlock Text="日常极简" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                                            <TextBlock Text="托盘 + 透明任务栏" FontSize="12" Foreground="{DynamicResource BrushAccent11}" Margin="0,4,0,2" />
-                                            <TextBlock Text="仅核心性能 约 28 MB" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                        </StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Width="26" Height="26" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushAccent3}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconLeaf}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                                                <TextBlock Text="日常极简" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                                <TextBlock Text="28 MB 常驻" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsChecked" Value="True">
@@ -63,15 +68,23 @@
                             </RadioButton.Template>
                         </RadioButton>
 
-                        <RadioButton x:Name="RadPresetGame" GroupName="ScenePreset" Margin="3,0,3,0" Cursor="Hand" Click="PresetGame_Click">
+                        <RadioButton x:Name="RadPresetGame" GroupName="ScenePreset" Margin="3,0,3,0" Cursor="Hand" ToolTip="游戏 HUD + 温度功耗风扇" Click="PresetGame_Click">
                             <RadioButton.Template>
                                 <ControlTemplate TargetType="RadioButton">
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
-                                        <StackPanel>
-                                            <TextBlock Text="游戏温控" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                                            <TextBlock Text="游戏 HUD + 传感器" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" Margin="0,4,0,2" />
-                                            <TextBlock Text="温度功耗风扇 AutoSwitch" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                        </StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Width="26" Height="26" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushSuccess3}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconGamepad}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                                                <TextBlock Text="游戏温控" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                                <TextBlock Text="HUD + 传感器" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsChecked" Value="True">
@@ -87,15 +100,23 @@
                             </RadioButton.Template>
                         </RadioButton>
 
-                        <RadioButton x:Name="RadPresetWall" GroupName="ScenePreset" Margin="3,0,3,0" Cursor="Hand" Click="PresetWall_Click">
+                        <RadioButton x:Name="RadPresetWall" GroupName="ScenePreset" Margin="3,0,3,0" Cursor="Hand" ToolTip="副屏全屏图表监控墙" Click="PresetWall_Click">
                             <RadioButton.Template>
                                 <ControlTemplate TargetType="RadioButton">
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
-                                        <StackPanel>
-                                            <TextBlock Text="副屏图表墙" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                                            <TextBlock Text="自动全屏驻留副屏" FontSize="12" Foreground="{DynamicResource BrushSecondary11}" Margin="0,4,0,2" />
-                                            <TextBlock Text="全波形 + 核心 + 进程排行" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                        </StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Width="26" Height="26" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushStep4}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconMonitorWall}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                                                <TextBlock Text="副屏图表墙" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                                <TextBlock Text="全波形 + 雷达" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsChecked" Value="True">
@@ -111,15 +132,23 @@
                             </RadioButton.Template>
                         </RadioButton>
 
-                        <RadioButton x:Name="RadPresetPro" GroupName="ScenePreset" Margin="6,0,0,0" Cursor="Hand" Click="PresetPro_Click">
+                        <RadioButton x:Name="RadPresetPro" GroupName="ScenePreset" Margin="6,0,0,0" Cursor="Hand" ToolTip="历史归档 + 告警 + Web 镜像" Click="PresetPro_Click">
                             <RadioButton.Template>
                                 <ControlTemplate TargetType="RadioButton">
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
-                                        <StackPanel>
-                                            <TextBlock Text="全能留档" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                                            <TextBlock Text="归档 + 告警 + Web 镜像" FontSize="12" Foreground="{DynamicResource BrushWarning11}" Margin="0,4,0,2" />
-                                            <TextBlock Text="全量时序记录与远程只读" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                        </StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Width="26" Height="26" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushWarning3}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconDatabase}" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                                                <TextBlock Text="全能留档" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                                <TextBlock Text="时序 + 告警" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsChecked" Value="True">
@@ -135,6 +164,7 @@
                             </RadioButton.Template>
                         </RadioButton>
                     </UniformGrid>
+                    <TextBlock x:Name="TxtPresetStatus" Text="" FontSize="12" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,0" Visibility="Collapsed" />
                 </StackPanel>
             </Border>
 
@@ -148,25 +178,37 @@
                     <UniformGrid Columns="4">
                         <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,6,0">
                             <Grid>
-                                <TextBlock Text="系统托盘" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconTray}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="系统托盘" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
                                 <CheckBox x:Name="ChkTray" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="SurfaceToggle_Click" />
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource InnerWellStyle}" Margin="3,0,3,0">
                             <Grid>
-                                <TextBlock Text="桌面悬浮窗" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.4" Data="{StaticResource IconWidget}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="桌面悬浮窗" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
                                 <CheckBox x:Name="ChkWidget" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="SurfaceToggle_Click" />
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource InnerWellStyle}" Margin="3,0,3,0">
                             <Grid>
-                                <TextBlock Text="任务栏监控条" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconTaskbar}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="任务栏监控" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
                                 <CheckBox x:Name="ChkTaskbar" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="SurfaceToggle_Click" />
                             </Grid>
                         </Border>
                         <Border Style="{StaticResource InnerWellStyle}" Margin="6,0,0,0">
                             <Grid>
-                                <TextBlock Text="游戏 HUD" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.4" Data="{StaticResource IconGamepad}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="游戏 HUD" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
                                 <CheckBox x:Name="ChkHud" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="SurfaceToggle_Click" />
                             </Grid>
                         </Border>

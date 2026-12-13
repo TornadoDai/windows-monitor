@@ -25,10 +25,10 @@
     <SolidColorBrush x:Key="SwatchPrecisionDarkCard" Color="#181B22" />
     <SolidColorBrush x:Key="SwatchPrecisionDarkAccent" Color="#0A84FF" />
     <SolidColorBrush x:Key="SwatchPrecisionDarkSecondary" Color="#5E5CE6" />
-    <SolidColorBrush x:Key="SwatchCyberBg" Color="#06070F" />
-    <SolidColorBrush x:Key="SwatchCyberCard" Color="#11162B" />
-    <SolidColorBrush x:Key="SwatchCyberAccent" Color="#00F0FF" />
-    <SolidColorBrush x:Key="SwatchCyberSecondary" Color="#FF2A85" />
+    <SolidColorBrush x:Key="SwatchCyberBg" Color="#060B12" />
+    <SolidColorBrush x:Key="SwatchCyberCard" Color="#101B2B" />
+    <SolidColorBrush x:Key="SwatchCyberAccent" Color="#00E5FF" />
+    <SolidColorBrush x:Key="SwatchCyberSecondary" Color="#B44CFF" />
     <SolidColorBrush x:Key="SwatchLightBg" Color="#ECEEF2" />
     <SolidColorBrush x:Key="SwatchLightCard" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SwatchLightAccent" Color="#007AFF" />

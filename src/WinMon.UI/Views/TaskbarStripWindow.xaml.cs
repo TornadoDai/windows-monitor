@@ -39,9 +39,9 @@ public partial class TaskbarStripWindow : Window
         TxtUp.Foreground = muted;
         TxtDownArrow.Foreground = accent;
         TxtDown.Foreground = primary;
-        LblCpu.Foreground = muted;
+        IcoCpu.Stroke = muted;
         TxtCpu.Foreground = accent;
-        LblMem.Foreground = muted;
+        IcoMem.Stroke = muted;
         TxtMem.Foreground = success;
     }
 

@@ -11,7 +11,7 @@ namespace WinMon.UI.Views;
 
 public partial class MonitorWallWindow : Window
 {
-    private const int MaxPoints = 60;
+    private const int MaxPoints = 50;
     private readonly Action<SkinId> _onSkinChanged;
     private readonly Func<ModuleId, bool, Task> _onToggleModule;
     private readonly List<double> _cpuHistory = new(MaxPoints);
@@ -19,8 +19,7 @@ public partial class MonitorWallWindow : Window
     private readonly List<double> _gpuHistory = new(MaxPoints);
     private readonly List<double> _cpuTempHistory = new(MaxPoints);
     private readonly List<double> _gpuTempHistory = new(MaxPoints);
-    private readonly List<double> _diskReadHistory = new(MaxPoints);
-    private readonly List<double> _diskWriteHistory = new(MaxPoints);
+    private readonly List<double> _diskIoHistory = new(MaxPoints);
     private readonly List<double> _netRxHistory = new(MaxPoints);
     private readonly List<double> _netTxHistory = new(MaxPoints);
 
@@ -29,10 +28,9 @@ public partial class MonitorWallWindow : Window
     private bool _hasThermalData;
     private bool _hasProcessData;
 
-    public sealed record WallCoreVm(string Label, string ValueText, double BarHeight);
+    public sealed record WallCoreVm(string Label, string ValueText, double Percent);
     public sealed record WallTopVm(string Name, string ValueText, double Percent);
     public sealed record WallDiskVm(string DriveTag, string Label, string CapacityText, double UsedPercent);
-    public sealed record WallAdapterVm(string Name, string RateText);
 
     public MonitorWallWindow(
         Action<SkinId> onSkinChanged,
@@ -99,13 +97,16 @@ public partial class MonitorWallWindow : Window
 
         var glow = TryFindResource("ChartEnableNeonGlow") is true;
         RingWallCpu.EnableNeonGlow = glow;
-        RingWallMem.EnableNeonGlow = glow;
+        RingWallCpuTemp.EnableNeonGlow = glow;
         RingWallGpu.EnableNeonGlow = glow;
-        RingWallTemp.EnableNeonGlow = glow;
-        RingWallNet.EnableNeonGlow = glow;
-        ChartCompute.EnableNeonGlow = glow;
-        ChartThermalIo.EnableNeonGlow = glow;
-        ChartNetwork.EnableNeonGlow = glow;
+        RingWallGpuTemp.EnableNeonGlow = glow;
+        CenterDial.EnableNeonGlow = glow;
+        RadarChart.EnableNeonGlow = glow;
+        ChartCpuWave.EnableNeonGlow = glow;
+        ChartCenterWave.EnableNeonGlow = glow;
+        ChartGpuWave.EnableNeonGlow = glow;
+        ChartMemMini.EnableNeonGlow = glow;
+        ChartNetMini.EnableNeonGlow = glow;
 
         RedrawAllCharts();
     }
@@ -113,9 +114,7 @@ public partial class MonitorWallWindow : Window
     private void UpdateMonitorButtonText()
     {
         var count = Math.Max(1, _monitors.Count);
-        BtnSwitchMonitor.Content = count > 1
-            ? $"屏幕 {_currentMonitorIndex + 1}/{count}"
-            : "主屏幕";
+        TxtScreenIndex.Text = count > 1 ? $"{_currentMonitorIndex + 1}/{count}" : "1/1";
     }
 
     private void ApplyMonitorBounds(int index)
@@ -129,59 +128,113 @@ public partial class MonitorWallWindow : Window
 
     public void UpdateFastTelemetry(CorePerfSnapshot core, HardwareSnapshot hw)
     {
-        TxtWallClock.Text = DateTime.Now.ToString("HH:mm:ss");
-
-        TxtWallCpuPct.Text = $"{core.CpuTotalPercent:F1}%";
-        RingWallCpu.Value = Math.Clamp(core.CpuTotalPercent, 0, 100);
-        var freqText = core.CpuFrequencyMhz > 0 ? $"{core.CpuFrequencyMhz:F0} MHz" : "-- MHz";
-        TxtWallCpuSub.Text = hw.CpuPackageTempC > 0 ? $"{freqText} | {hw.CpuPackageTempC:F0}°C | {hw.CpuPackagePowerW:F0}W" : freqText;
-
-        var memPct = core.MemTotalBytes > 0 ? (core.MemUsedBytes * 100.0 / core.MemTotalBytes) : 0;
-        TxtWallMemPct.Text = $"{memPct:F1}%";
-        RingWallMem.Value = Math.Clamp(memPct, 0, 100);
-        TxtWallMemSub.Text = $"{FormatHelper.FormatBytes(core.MemUsedBytes)} / {FormatHelper.FormatBytes(core.MemTotalBytes)}";
-
-        TxtWallGpuPct.Text = $"{core.Gpu3DPercent:F1}%";
-        RingWallGpu.Value = Math.Clamp(core.Gpu3DPercent, 0, 100);
-        var vramText = core.GpuVramTotalBytes > 0
-            ? $"显存 {FormatHelper.FormatBytes(core.GpuVramUsedBytes)}/{FormatHelper.FormatBytes(core.GpuVramTotalBytes)}"
-            : $"显存 {FormatHelper.FormatBytes(core.GpuVramUsedBytes)}";
-        TxtWallGpuSub.Text = hw.GpuCoreTempC > 0 ? $"{vramText} | {hw.GpuCoreTempC:F0}°C" : vramText;
+        var uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
+        TxtTopUptime.Text = uptime.Days > 0 ? $"{uptime.Days}d {uptime.Hours}h {uptime.Minutes:D2}m" : $"{uptime.Hours}h {uptime.Minutes:D2}m";
 
         _hasThermalData = hw.CpuPackageTempC > 0 || hw.GpuCoreTempC > 0;
-        if (_hasThermalData)
+        TxtTopTemp.Text = hw.CpuPackageTempC > 0 ? $"{hw.CpuPackageTempC:F0}°C" : "-- °C";
+        TxtTopNet.Text = FormatHelper.FormatSpeed(core.NetRxBytesPerSec);
+        var totalWatts = hw.CpuPackagePowerW + hw.GpuPowerW;
+        TxtTopPower.Text = totalWatts > 1 ? $"{totalWatts:F0} W" : (core.CpuFrequencyMhz > 0 ? $"{core.CpuFrequencyMhz:F0} MHz" : "--");
+
+        // CPU wing
+        var cpuPct = Math.Clamp(core.CpuTotalPercent, 0, 100);
+        RingWallCpu.Value = cpuPct;
+        RingWallCpu.CenterSubText = "CPU";
+        RingWallCpu.CenterText = $"{cpuPct:F0}%";
+        TxtCpuFreq.Text = core.CpuFrequencyMhz > 0 ? $"{core.CpuFrequencyMhz / 1000.0:F2}G" : "--";
+        TxtCpuW.Text = hw.CpuPackagePowerW > 0 ? $"{hw.CpuPackagePowerW:F0}W" : "--W";
+        TxtCpuFan.Text = hw.PrimaryFanRpm > 0 ? $"{hw.PrimaryFanRpm:F0}" : "--";
+
+        if (hw.CpuPackageTempC > 0)
         {
-            TxtWallTempLabel.Text = "核心散热 TEMP";
-            TxtWallTempHero.Text = $"{hw.CpuPackageTempC:F0}°C";
-            RingWallTemp.Value = Math.Clamp(hw.CpuPackageTempC, 0, 100);
-            var fanA = hw.PrimaryFanRpm > 0 ? $"{hw.PrimaryFanRpm:F0} RPM" : "风扇待机";
-            var fanB = hw.GpuFanRpm > 0 ? $" | GPU {hw.GpuFanRpm:F0}" : string.Empty;
-            TxtWallFanSub.Text = $"GPU {hw.GpuCoreTempC:F0}°C | {fanA}{fanB}";
+            RingWallCpuTemp.Value = Math.Clamp(hw.CpuPackageTempC, 0, 100);
+            RingWallCpuTemp.CenterSubText = "TEMP";
+            RingWallCpuTemp.CenterText = $"{hw.CpuPackageTempC:F0}°C";
         }
         else
         {
-            TxtWallTempLabel.Text = "图形温度 / 散热";
-            TxtWallTempHero.Text = "待开启";
-            RingWallTemp.Value = 0;
-            TxtWallFanSub.Text = "启用硬件传感器可显实时温度";
+            RingWallCpuTemp.Value = cpuPct;
+            RingWallCpuTemp.CenterSubText = "FREQ";
+            RingWallCpuTemp.CenterText = core.CpuFrequencyMhz > 0 ? $"{core.CpuFrequencyMhz / 1000.0:F1}G" : "--";
         }
 
-        TxtWallNetHero.Text = FormatHelper.FormatSpeed(core.NetRxBytesPerSec);
-        var netMbps = (core.NetRxBytesPerSec + core.NetTxBytesPerSec) * 8.0 / 1_000_000.0;
-        RingWallNet.Value = Math.Clamp(netMbps, 0, 100);
-        TxtWallIoSub.Text = $"↑ {FormatHelper.FormatSpeed(core.NetTxBytesPerSec)} | 盘 {FormatHelper.FormatSpeed(core.DiskReadBytesPerSec + core.DiskWriteBytesPerSec)}";
+        // GPU wing
+        var gpuPct = Math.Clamp(core.Gpu3DPercent, 0, 100);
+        var vramPct = core.GpuVramTotalBytes > 0 ? Math.Clamp(core.GpuVramUsedBytes * 100.0 / core.GpuVramTotalBytes, 0, 100) : 0;
+        RingWallGpu.Value = gpuPct;
+        RingWallGpu.CenterSubText = "GPU";
+        RingWallGpu.CenterText = $"{gpuPct:F0}%";
 
-        WallLegCpu.Text = $"CPU {core.CpuTotalPercent:F0}%";
-        WallLegMem.Text = $"内存 {memPct:F0}%";
-        WallLegGpu.Text = $"GPU {core.Gpu3DPercent:F0}%";
+        if (hw.GpuCoreTempC > 0)
+        {
+            RingWallGpuTemp.Value = Math.Clamp(hw.GpuCoreTempC, 0, 100);
+            RingWallGpuTemp.CenterSubText = "TEMP";
+            RingWallGpuTemp.CenterText = $"{hw.GpuCoreTempC:F0}°C";
+        }
+        else
+        {
+            RingWallGpuTemp.Value = vramPct;
+            RingWallGpuTemp.CenterSubText = "VRAM";
+            RingWallGpuTemp.CenterText = $"{vramPct:F0}%";
+        }
 
-        Push(_cpuHistory, core.CpuTotalPercent);
+        TxtWallVramBadge.Text = core.GpuVramTotalBytes > 0 ? FormatHelper.FormatBytes(core.GpuVramTotalBytes) : "VRAM";
+        TxtWallVramDetail.Text = $"{FormatHelper.FormatBytes(core.GpuVramUsedBytes)} / {FormatHelper.FormatBytes(core.GpuVramTotalBytes)}";
+        BarWallVram.Value = vramPct;
+        TxtVramPctSmall.Text = $"{vramPct:F0}%";
+        TxtGpuW.Text = hw.GpuPowerW > 0 ? $"{hw.GpuPowerW:F0}W" : "--W";
+        TxtGpuFanRpm.Text = hw.GpuFanRpm > 0 ? $"{hw.GpuFanRpm:F0}" : "--";
+
+        // Memory
+        var memPct = core.MemTotalBytes > 0 ? Math.Clamp(core.MemUsedBytes * 100.0 / core.MemTotalBytes, 0, 100) : 0;
+        BarWallMem.Value = memPct;
+        TxtWallMemCompact.Text = $"{FormatHelper.FormatBytes(core.MemUsedBytes)} / {FormatHelper.FormatBytes(core.MemTotalBytes)} ({memPct:F0}%)";
+
+        // Disk & Network
+        var diskReadMb = core.DiskReadBytesPerSec / (1024.0 * 1024.0);
+        var diskWriteMb = core.DiskWriteBytesPerSec / (1024.0 * 1024.0);
+        var diskTotalMb = diskReadMb + diskWriteMb;
+        var diskScore = Math.Clamp(diskTotalMb / 50.0 * 100.0, 4, 100);
+        TxtWallDiskIoCompact.Text = $"R {diskReadMb:F1} | W {diskWriteMb:F1} MB/s";
+
+        TxtNetCompact.Text = $"↓ {FormatHelper.FormatSpeed(core.NetRxBytesPerSec)} | ↑ {FormatHelper.FormatSpeed(core.NetTxBytesPerSec)}";
+        var avgFan = hw.PrimaryFanRpm > 0 ? $"{hw.PrimaryFanRpm:F0} RPM" : (hw.GpuFanRpm > 0 ? $"{hw.GpuFanRpm:F0} RPM" : "-- RPM");
+        TxtNetFanSummary.Text = avgFan;
+
+        // Center Concentric Dial & Distribution Bar
+        var thermalNorm = hw.CpuPackageTempC > 0 ? Math.Clamp(hw.CpuPackageTempC, 0, 100) : Math.Clamp((cpuPct + gpuPct) * 0.5, 0, 100);
+        CenterDial.CpuValue = cpuPct;
+        CenterDial.GpuValue = gpuPct;
+        CenterDial.MemValue = memPct;
+        CenterDial.ThermalValue = thermalNorm;
+        CenterDial.TotalLoadValue = Math.Clamp(cpuPct * 0.45 + gpuPct * 0.30 + memPct * 0.25, 0, 100);
+
+        var cStar = Math.Max(4.0, cpuPct);
+        var gStar = Math.Max(4.0, gpuPct);
+        var mStar = Math.Max(4.0, memPct);
+        var dStar = Math.Max(4.0, diskScore);
+        DistCpuCol.Width = new GridLength(cStar, GridUnitType.Star);
+        DistGpuCol.Width = new GridLength(gStar, GridUnitType.Star);
+        DistMemCol.Width = new GridLength(mStar, GridUnitType.Star);
+        DistDiskCol.Width = new GridLength(dStar, GridUnitType.Star);
+        TxtDistCpu.Text = $"{cpuPct:F0}%";
+        TxtDistGpu.Text = $"{gpuPct:F0}%";
+        TxtDistMem.Text = $"{memPct:F0}%";
+        TxtDistDisk.Text = $"{diskTotalMb:F1}M";
+
+        var netScore = Math.Clamp((core.NetRxBytesPerSec + core.NetTxBytesPerSec) * 8.0 / 2_000_000.0, 5, 100);
+        RadarChart.Values = [cpuPct, gpuPct, memPct, vramPct, diskScore, netScore];
+
+        TxtCenterTemp.Text = hw.CpuPackageTempC > 0 ? $"{hw.CpuPackageTempC:F0}°C" : $"GPU {hw.GpuCoreTempC:F0}°C";
+        TxtCenterFan.Text = avgFan;
+
+        Push(_cpuHistory, cpuPct);
         Push(_memHistory, memPct);
-        Push(_gpuHistory, core.Gpu3DPercent);
+        Push(_gpuHistory, gpuPct);
         Push(_cpuTempHistory, hw.CpuPackageTempC);
         Push(_gpuTempHistory, hw.GpuCoreTempC);
-        Push(_diskReadHistory, core.DiskReadBytesPerSec / (1024.0 * 1024.0));
-        Push(_diskWriteHistory, core.DiskWriteBytesPerSec / (1024.0 * 1024.0));
+        Push(_diskIoHistory, diskTotalMb);
         Push(_netRxHistory, core.NetRxBytesPerSec / 1024.0);
         Push(_netTxHistory, core.NetTxBytesPerSec / 1024.0);
 
@@ -190,9 +243,9 @@ public partial class MonitorWallWindow : Window
 
     public void UpdateCoreDetails(CoreDetailsDto details)
     {
-        TxtWallCpuModel.Text = details.CpuModel;
+        TxtWallCpuModel.Text = string.IsNullOrWhiteSpace(details.CpuModel) ? "CPU" : details.CpuModel;
+        TxtWallThreadsTag.Text = $"{details.CoreLoads.Length}T";
 
-        const double maxH = 36.0;
         var cores = new List<WallCoreVm>(details.CoreLoads.Length);
         var peakIdx = 0;
         var peakVal = 0.0;
@@ -204,34 +257,34 @@ public partial class MonitorWallWindow : Window
                 peakVal = val;
                 peakIdx = i;
             }
-            cores.Add(new WallCoreVm($"C{i}", $"{val:F0}%", Math.Max(3.0, val / 100.0 * maxH)));
+            cores.Add(new WallCoreVm($"C{i + 1:D2}", $"{val:F0}%", val));
         }
         WallCoreList.ItemsSource = cores;
-        TxtWallPeakCore.Text = details.CoreLoads.Length > 0 ? $"峰值 C{peakIdx} {peakVal:F0}%" : "--";
+        TxtCpuPeak.Text = $"C{peakIdx + 1:D2} {peakVal:F0}%";
 
         if (!_hasProcessData && details.CoreLoads.Length > 0)
         {
-            TxtWallRankTitle.Text = "高负载核心排行 Top 5";
-            BtnEnableProcOnWall.Visibility = Visibility.Visible;
             WallTopList.ItemsSource = details.CoreLoads
                 .Select((load, idx) => new { idx, load = Math.Clamp(load, 0, 100) })
                 .OrderByDescending(x => x.load)
-                .Take(5)
-                .Select(x => new WallTopVm($"逻辑核心 {x.idx}", $"{x.load:F1}%", x.load))
+                .Take(3)
+                .Select(x => new WallTopVm($"CORE {x.idx + 1:D2}", $"{x.load:F0}%", x.load))
                 .ToList();
         }
 
-        WallDiskList.ItemsSource = details.Disks.Take(4).Select(d =>
+        WallDiskList.ItemsSource = details.Disks.Take(3).Select(d =>
         {
             var used = d.TotalBytes > d.FreeBytes ? d.TotalBytes - d.FreeBytes : 0;
             var pct = d.TotalBytes > 0 ? (used * 100.0 / d.TotalBytes) : 0;
             var tag = string.IsNullOrWhiteSpace(d.Name) ? "?" : d.Name.TrimEnd('\\');
-            var label = string.IsNullOrWhiteSpace(d.VolumeLabel) ? "本地磁盘" : d.VolumeLabel;
-            return new WallDiskVm(tag, label, $"余 {FormatHelper.FormatBytes(d.FreeBytes)}", pct);
+            var label = string.IsNullOrWhiteSpace(d.VolumeLabel) ? "SSD" : d.VolumeLabel;
+            return new WallDiskVm(tag, label, $"{pct:F0}% | 余 {FormatHelper.FormatBytes(d.FreeBytes)}", pct);
         }).ToList();
 
-        WallAdapterList.ItemsSource = details.Adapters.Take(2).Select(a =>
-            new WallAdapterVm(a.Name, $"↓ {FormatHelper.FormatSpeed(a.RxBytesPerSec)} | ↑ {FormatHelper.FormatSpeed(a.TxBytesPerSec)}")).ToList();
+        if (details.Adapters.Count > 0)
+        {
+            TxtNicName.Text = details.Adapters[0].Name;
+        }
     }
 
     public void UpdateProcessNetDetails(ProcessNetDetailsDto? details)
@@ -243,25 +296,19 @@ public partial class MonitorWallWindow : Window
         }
 
         _hasProcessData = true;
-        TxtWallRankTitle.Text = "进程 CPU 占用排行 Top 5";
-        BtnEnableProcOnWall.Visibility = Visibility.Collapsed;
-
         WallTopList.ItemsSource = details.Processes
             .OrderByDescending(p => p.CpuPercent)
-            .Take(5)
+            .Take(3)
             .Select(p => new WallTopVm(
                 p.Name,
-                $"{p.CpuPercent:F1}% | {FormatHelper.FormatMegabytes(p.WorkingSetBytes)}",
+                $"{p.CpuPercent:F1}%",
                 Math.Clamp(p.CpuPercent, 0, 100)))
             .ToList();
     }
 
     public void SetProcessModuleState(bool enabled)
     {
-        if (!enabled)
-        {
-            _hasProcessData = false;
-        }
+        if (!enabled) _hasProcessData = false;
     }
 
     private static void Push(List<double> list, double value)
@@ -281,77 +328,88 @@ public partial class MonitorWallWindow : Window
         var successFill = TryFindResource("BrushChartMemArea") as Brush ?? Brushes.Transparent;
         var secondary = TryFindResource("BrushSecondary9") as Brush ?? Brushes.MediumPurple;
         var secondaryFill = TryFindResource("BrushChartGpuArea") as Brush ?? Brushes.Transparent;
-        var warn = TryFindResource("BrushWarning9") as Brush ?? Brushes.Gold;
+        var warn = TryFindResource("BrushWarning9") as Brush ?? Brushes.Orange;
+        var warnFill = TryFindResource("BrushThermalArea") as Brush ?? accentFill;
 
         var spanSec = Math.Max(1, _cpuHistory.Count - 1);
-        string[] xLabels = [$"-{spanSec}s", $"-{Math.Max(1, spanSec / 2)}s", "现在"];
+        string[] xLabels = [$"-{spanSec}s", "现在"];
 
-        // 1. Compute chart
-        ChartCompute.EnableNeonGlow = glow;
-        ChartCompute.MinY = 0;
-        ChartCompute.MaxY = 100;
-        ChartCompute.YAxisUnit = "%";
-        ChartCompute.XAxisLabels = xLabels;
-        ChartCompute.Series =
+        // CPU wing waveform
+        ChartCpuWave.EnableNeonGlow = glow;
+        ChartCpuWave.MinY = 0;
+        ChartCpuWave.MaxY = 100;
+        ChartCpuWave.YAxisUnit = "%";
+        ChartCpuWave.XAxisLabels = xLabels;
+        ChartCpuWave.Series = _hasThermalData
+            ? [
+                new ChartSeries { Name = "TEMP", Unit = "°C", Values = _cpuTempHistory.ToArray(), Stroke = warn, Fill = warnFill },
+                new ChartSeries { Name = "CPU", Unit = "%", Values = _cpuHistory.ToArray(), Stroke = accent, Fill = accentFill }
+              ]
+            : [
+                new ChartSeries { Name = "CPU", Unit = "%", Values = _cpuHistory.ToArray(), Stroke = accent, Fill = accentFill }
+              ];
+
+        // GPU wing waveform
+        ChartGpuWave.EnableNeonGlow = glow;
+        ChartGpuWave.MinY = 0;
+        ChartGpuWave.MaxY = 100;
+        ChartGpuWave.YAxisUnit = "%";
+        ChartGpuWave.XAxisLabels = xLabels;
+        ChartGpuWave.Series = _hasThermalData
+            ? [
+                new ChartSeries { Name = "TEMP", Unit = "°C", Values = _gpuTempHistory.ToArray(), Stroke = warn, Fill = warnFill },
+                new ChartSeries { Name = "GPU", Unit = "%", Values = _gpuHistory.ToArray(), Stroke = secondary, Fill = secondaryFill }
+              ]
+            : [
+                new ChartSeries { Name = "GPU", Unit = "%", Values = _gpuHistory.ToArray(), Stroke = secondary, Fill = secondaryFill }
+              ];
+
+        // Center thermal / disk wave
+        ChartCenterWave.EnableNeonGlow = glow;
+        ChartCenterWave.XAxisLabels = xLabels;
+        ChartCenterWave.YAxisUnit = _hasThermalData ? "°" : "M";
+        ChartCenterWave.Series = _hasThermalData
+            ? [
+                new ChartSeries { Name = "GPU", Unit = "°C", Values = _gpuTempHistory.ToArray(), Stroke = secondary, Fill = secondaryFill },
+                new ChartSeries { Name = "CPU", Unit = "°C", Values = _cpuTempHistory.ToArray(), Stroke = warn, Fill = warnFill }
+              ]
+            : [
+                new ChartSeries { Name = "DISK", Unit = " MB/s", Values = _diskIoHistory.ToArray(), Stroke = warn, Fill = warnFill },
+                new ChartSeries { Name = "CPU", Unit = "%", Values = _cpuHistory.ToArray(), Stroke = accent, Fill = accentFill }
+              ];
+
+        // Bottom-left Memory mini sparkline
+        ChartMemMini.EnableNeonGlow = glow;
+        ChartMemMini.MinY = 0;
+        ChartMemMini.MaxY = 100;
+        ChartMemMini.YAxisUnit = "%";
+        ChartMemMini.XAxisLabels = [];
+        ChartMemMini.Series =
         [
-            new ChartSeries { Name = "内存", Unit = "%", Values = _memHistory.ToArray(), Stroke = success, Fill = successFill },
-            new ChartSeries { Name = "GPU", Unit = "%", Values = _gpuHistory.ToArray(), Stroke = secondary, Fill = secondaryFill },
-            new ChartSeries { Name = "CPU", Unit = "%", Values = _cpuHistory.ToArray(), Stroke = accent, Fill = accentFill }
+            new ChartSeries { Name = "MEM", Unit = "%", Values = _memHistory.ToArray(), Stroke = success, Fill = successFill }
         ];
 
-        // 2. Thermal (if active) or Disk R/W
-        ChartThermalIo.EnableNeonGlow = glow;
-        ChartThermalIo.XAxisLabels = xLabels;
-        if (_hasThermalData)
-        {
-            TxtMidChartTitle.Text = "核心温度实时趋势";
-            TxtMidChartLegend.Text = $"CPU {_cpuTempHistory[^1]:F0}°C | GPU {_gpuTempHistory[^1]:F0}°C";
-            ChartThermalIo.AutoScaleY = false;
-            ChartThermalIo.MinY = 20;
-            ChartThermalIo.MaxY = 100;
-            ChartThermalIo.YAxisUnit = "°";
-            ChartThermalIo.Series =
-            [
-                new ChartSeries { Name = "GPU温度", Unit = "°C", Values = _gpuTempHistory.ToArray(), Stroke = secondary, Fill = secondaryFill },
-                new ChartSeries { Name = "CPU温度", Unit = "°C", Values = _cpuTempHistory.ToArray(), Stroke = warn, Fill = accentFill }
-            ];
-        }
-        else
-        {
-            TxtMidChartTitle.Text = "磁盘读写实时吞吐";
-            TxtMidChartLegend.Text = $"读 {_diskReadHistory[^1]:F1} | 写 {_diskWriteHistory[^1]:F1} MB/s";
-            ChartThermalIo.AutoScaleY = true;
-            ChartThermalIo.YAxisUnit = "M";
-            ChartThermalIo.Series =
-            [
-                new ChartSeries { Name = "写入", Unit = " MB/s", Values = _diskWriteHistory.ToArray(), Stroke = secondary, Fill = secondaryFill },
-                new ChartSeries { Name = "读取", Unit = " MB/s", Values = _diskReadHistory.ToArray(), Stroke = accent, Fill = accentFill }
-            ];
-        }
-
-        // 3. Network chart
-        ChartNetwork.EnableNeonGlow = glow;
-        ChartNetwork.AutoScaleY = true;
-        ChartNetwork.XAxisLabels = xLabels;
+        // Bottom-right Network mini sparkline
+        ChartNetMini.EnableNeonGlow = glow;
+        ChartNetMini.AutoScaleY = true;
+        ChartNetMini.XAxisLabels = [];
         var peakNetKb = Math.Max(_netRxHistory.Max(), _netTxHistory.Max());
         if (peakNetKb >= 1024.0)
         {
-            ChartNetwork.YAxisUnit = "M";
-            TxtNetChartLegend.Text = $"↓ {_netRxHistory[^1] / 1024.0:F1} | ↑ {_netTxHistory[^1] / 1024.0:F1} MB/s";
-            ChartNetwork.Series =
+            ChartNetMini.YAxisUnit = "M";
+            ChartNetMini.Series =
             [
-                new ChartSeries { Name = "上行", Unit = " MB/s", Values = _netTxHistory.Select(v => v / 1024.0).ToArray(), Stroke = secondary, Fill = secondaryFill },
-                new ChartSeries { Name = "下行", Unit = " MB/s", Values = _netRxHistory.Select(v => v / 1024.0).ToArray(), Stroke = accent, Fill = accentFill }
+                new ChartSeries { Name = "TX", Unit = " MB/s", Values = _netTxHistory.Select(v => v / 1024.0).ToArray(), Stroke = secondary, Fill = secondaryFill },
+                new ChartSeries { Name = "RX", Unit = " MB/s", Values = _netRxHistory.Select(v => v / 1024.0).ToArray(), Stroke = accent, Fill = accentFill }
             ];
         }
         else
         {
-            ChartNetwork.YAxisUnit = "K";
-            TxtNetChartLegend.Text = $"↓ {_netRxHistory[^1]:F0} | ↑ {_netTxHistory[^1]:F0} KB/s";
-            ChartNetwork.Series =
+            ChartNetMini.YAxisUnit = "K";
+            ChartNetMini.Series =
             [
-                new ChartSeries { Name = "上行", Unit = " KB/s", Values = _netTxHistory.ToArray(), Stroke = secondary, Fill = secondaryFill },
-                new ChartSeries { Name = "下行", Unit = " KB/s", Values = _netRxHistory.ToArray(), Stroke = accent, Fill = accentFill }
+                new ChartSeries { Name = "TX", Unit = " KB/s", Values = _netTxHistory.ToArray(), Stroke = secondary, Fill = secondaryFill },
+                new ChartSeries { Name = "RX", Unit = " KB/s", Values = _netRxHistory.ToArray(), Stroke = accent, Fill = accentFill }
             ];
         }
     }
@@ -363,38 +421,16 @@ public partial class MonitorWallWindow : Window
         else _onSkinChanged(SkinId.PrecisionDark);
     }
 
-    private void BtnSwitchMonitor_Click(object sender, RoutedEventArgs e)
-    {
-        ApplyMonitorBounds(_currentMonitorIndex + 1);
-    }
-
-    private async void BtnEnableProcOnWall_Click(object sender, RoutedEventArgs e)
-    {
-        BtnEnableProcOnWall.IsEnabled = false;
-        try
-        {
-            await _onToggleModule(ModuleId.ProcessNet, true).ConfigureAwait(true);
-        }
-        finally
-        {
-            BtnEnableProcOnWall.IsEnabled = true;
-        }
-    }
+    private void BtnSwitchMonitor_Click(object sender, RoutedEventArgs e) => ApplyMonitorBounds(_currentMonitorIndex + 1);
 
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ButtonState == MouseButtonState.Pressed && _monitors.Count <= 1)
-        {
-            DragMove();
-        }
+        if (e.ButtonState == MouseButtonState.Pressed && _monitors.Count <= 1) DragMove();
     }
 
     private void Window_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
-        {
-            Close();
-        }
+        if (e.Key == Key.Escape) Close();
     }
 
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();

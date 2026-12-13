@@ -14,7 +14,7 @@ public partial class OverviewPage : UserControl
     private readonly List<double> _memHistory = new(MaxHistoryPoints);
     private readonly List<double> _gpuHistory = new(MaxHistoryPoints);
 
-    public sealed record CoreItemVm(string Label, string ValueText, double BarHeight);
+    public sealed record CoreItemVm(string Label, string ValueText, double Percent);
     public sealed record DiskItemVm(string DriveTag, string Label, string CapacityText, double UsedPercent);
     public sealed record AdapterItemVm(string Name, string RateText);
 
@@ -51,6 +51,7 @@ public partial class OverviewPage : UserControl
     {
         var glow = TryFindResource("ChartEnableNeonGlow") is true;
         PerfChart.EnableNeonGlow = glow;
+        OverviewRadar.EnableNeonGlow = glow;
         RingCpu.EnableNeonGlow = glow;
         RingMem.EnableNeonGlow = glow;
         RingGpu.EnableNeonGlow = glow;
@@ -59,37 +60,48 @@ public partial class OverviewPage : UserControl
 
     public void UpdateSnapshot(CorePerfSnapshot snap, HardwareSnapshot hw)
     {
-        TxtCpuValue.Text = $"{snap.CpuTotalPercent:F1}%";
-        RingCpu.Value = Math.Clamp(snap.CpuTotalPercent, 0, 100);
+        var cpuPct = Math.Clamp(snap.CpuTotalPercent, 0, 100);
+        TxtCpuValue.Text = $"{cpuPct:F1}%";
+        RingCpu.Value = cpuPct;
+        RingCpu.CenterText = $"{cpuPct:F0}%";
         var freqText = snap.CpuFrequencyMhz > 0 ? $"{snap.CpuFrequencyMhz:F0} MHz" : "-- MHz";
-        TxtCpuSub.Text = hw.CpuPackageTempC > 0 ? $"{freqText} | {hw.CpuPackageTempC:F0} °C" : freqText;
+        TxtCpuSub.Text = hw.CpuPackageTempC > 0 ? $"{freqText} | {hw.CpuPackageTempC:F0}°C" : freqText;
 
-        var memPct = snap.MemTotalBytes > 0 ? (snap.MemUsedBytes * 100.0 / snap.MemTotalBytes) : 0;
+        var memPct = snap.MemTotalBytes > 0 ? Math.Clamp(snap.MemUsedBytes * 100.0 / snap.MemTotalBytes, 0, 100) : 0;
         TxtMemValue.Text = $"{memPct:F1}%";
-        RingMem.Value = Math.Clamp(memPct, 0, 100);
+        RingMem.Value = memPct;
+        RingMem.CenterText = $"{memPct:F0}%";
         TxtMemSub.Text = $"{FormatHelper.FormatBytes(snap.MemUsedBytes)} / {FormatHelper.FormatBytes(snap.MemTotalBytes)}";
 
-        TxtGpuValue.Text = $"{snap.Gpu3DPercent:F1}%";
-        RingGpu.Value = Math.Clamp(snap.Gpu3DPercent, 0, 100);
+        var gpuPct = Math.Clamp(snap.Gpu3DPercent, 0, 100);
+        TxtGpuValue.Text = $"{gpuPct:F1}%";
+        RingGpu.Value = gpuPct;
+        RingGpu.CenterText = $"{gpuPct:F0}%";
         var vramText = snap.GpuVramTotalBytes > 0
-            ? $"显存 {FormatHelper.FormatBytes(snap.GpuVramUsedBytes)} / {FormatHelper.FormatBytes(snap.GpuVramTotalBytes)}"
-            : $"显存 {FormatHelper.FormatBytes(snap.GpuVramUsedBytes)}";
-        TxtGpuSub.Text = hw.GpuCoreTempC > 0 ? $"{vramText} | {hw.GpuCoreTempC:F0} °C" : vramText;
+            ? $"{FormatHelper.FormatBytes(snap.GpuVramUsedBytes)} / {FormatHelper.FormatBytes(snap.GpuVramTotalBytes)}"
+            : $"{FormatHelper.FormatBytes(snap.GpuVramUsedBytes)}";
+        TxtGpuSub.Text = hw.GpuCoreTempC > 0 ? $"{vramText} | {hw.GpuCoreTempC:F0}°C" : vramText;
 
         TxtNetDownValue.Text = FormatHelper.FormatSpeed(snap.NetRxBytesPerSec);
         var netMbps = (snap.NetRxBytesPerSec + snap.NetTxBytesPerSec) * 8.0 / 1_000_000.0;
         RingNet.Value = Math.Clamp(netMbps, 0, 100);
-        TxtNetUpSub.Text = $"上传 {FormatHelper.FormatSpeed(snap.NetTxBytesPerSec)}";
+        RingNet.CenterText = netMbps >= 100 ? "99+" : $"{netMbps:F0}M";
+        TxtNetUpSub.Text = $"↑ {FormatHelper.FormatSpeed(snap.NetTxBytesPerSec)}";
 
-        LegendCpu.Text = $"CPU {snap.CpuTotalPercent:F0}%";
+        LegendCpu.Text = $"CPU {cpuPct:F0}%";
         LegendMem.Text = $"内存 {memPct:F0}%";
-        LegendGpu.Text = $"GPU {snap.Gpu3DPercent:F0}%";
+        LegendGpu.Text = $"GPU {gpuPct:F0}%";
 
-        TxtDiskIo.Text = $"读 {FormatHelper.FormatSpeed(snap.DiskReadBytesPerSec)} | 写 {FormatHelper.FormatSpeed(snap.DiskWriteBytesPerSec)}";
+        TxtDiskIo.Text = $"R {FormatHelper.FormatSpeed(snap.DiskReadBytesPerSec)} | W {FormatHelper.FormatSpeed(snap.DiskWriteBytesPerSec)}";
 
-        PushPoint(_cpuHistory, snap.CpuTotalPercent);
+        var vramPct = snap.GpuVramTotalBytes > 0 ? Math.Clamp(snap.GpuVramUsedBytes * 100.0 / snap.GpuVramTotalBytes, 0, 100) : 0;
+        var diskScore = Math.Clamp((snap.DiskReadBytesPerSec + snap.DiskWriteBytesPerSec) / (1024.0 * 1024.0) / 50.0 * 100.0, 5, 100);
+        var netScore = Math.Clamp(netMbps * 2.0, 5, 100);
+        OverviewRadar.Values = [cpuPct, gpuPct, memPct, vramPct, diskScore, netScore];
+
+        PushPoint(_cpuHistory, cpuPct);
         PushPoint(_memHistory, memPct);
-        PushPoint(_gpuHistory, snap.Gpu3DPercent);
+        PushPoint(_gpuHistory, gpuPct);
         RedrawSparklines();
     }
 
@@ -97,13 +109,11 @@ public partial class OverviewPage : UserControl
     {
         TxtCpuModel.Text = details.CpuModel;
 
-        const double maxBarHeight = 56.0;
         var cores = new List<CoreItemVm>(details.CoreLoads.Length);
         for (var i = 0; i < details.CoreLoads.Length; i++)
         {
             var val = Math.Clamp(details.CoreLoads[i], 0, 100);
-            var bh = Math.Max(3.0, val / 100.0 * maxBarHeight);
-            cores.Add(new CoreItemVm($"C{i}", $"{val:F0}%", bh));
+            cores.Add(new CoreItemVm($"C{i + 1:D2}", $"{val:F0}%", val));
         }
         CoreLoadsList.ItemsSource = cores;
 
@@ -113,11 +123,11 @@ public partial class OverviewPage : UserControl
             var used = d.TotalBytes > d.FreeBytes ? d.TotalBytes - d.FreeBytes : 0;
             var pct = d.TotalBytes > 0 ? (used * 100.0 / d.TotalBytes) : 0;
             var driveTag = string.IsNullOrWhiteSpace(d.Name) ? "?" : d.Name.TrimEnd('\\');
-            var label = string.IsNullOrWhiteSpace(d.VolumeLabel) ? "本地磁盘" : d.VolumeLabel;
+            var label = string.IsNullOrWhiteSpace(d.VolumeLabel) ? "SSD" : d.VolumeLabel;
             disks.Add(new DiskItemVm(
                 driveTag,
                 label,
-                $"可用 {FormatHelper.FormatBytes(d.FreeBytes)} / {FormatHelper.FormatBytes(d.TotalBytes)}",
+                $"余 {FormatHelper.FormatBytes(d.FreeBytes)} / {FormatHelper.FormatBytes(d.TotalBytes)}",
                 pct));
         }
         DiskList.ItemsSource = disks;

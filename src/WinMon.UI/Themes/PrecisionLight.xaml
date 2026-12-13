@@ -9,6 +9,7 @@
     <CornerRadius x:Key="RadiusBar">3</CornerRadius>
     <Visibility x:Key="CyberHudVisibility">Collapsed</Visibility>
     <sys:Boolean x:Key="ChartEnableNeonGlow">False</sys:Boolean>
+    <sys:Boolean x:Key="UseChamferedPanels">False</sys:Boolean>
     <FontFamily x:Key="ThemeHeroFont">Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI</FontFamily>
 
     <Color x:Key="ColorStep1">#ECEEF2</Color>
@@ -72,6 +73,12 @@
     <SolidColorBrush x:Key="BrushCardTopSheen" Color="#FFFFFFFF" />
     <SolidColorBrush x:Key="BrushHeaderHighlight" Color="Transparent" />
     <SolidColorBrush x:Key="BrushCanvasGrid" Color="Transparent" />
+    <SolidColorBrush x:Key="BrushCircuitBackdrop" Color="Transparent" />
+    <LinearGradientBrush x:Key="BrushPowerGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#007AFF" Offset="0" />
+        <GradientStop Color="#5856D6" Offset="0.55" />
+        <GradientStop Color="#FF9500" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="BrushCyberCorner" Color="Transparent" />
     <SolidColorBrush x:Key="BrushCyberTagBg" Color="#E6F2FF" />
     <SolidColorBrush x:Key="BrushCyberTagFg" Color="#0062CC" />
@@ -118,5 +125,9 @@
     <LinearGradientBrush x:Key="BrushChartGpuArea" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#3B5856D6" Offset="0" />
         <GradientStop Color="#005856D6" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushThermalArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#3BFF9500" Offset="0" />
+        <GradientStop Color="#00FF9500" Offset="1" />
     </LinearGradientBrush>
 </ResourceDictionary>

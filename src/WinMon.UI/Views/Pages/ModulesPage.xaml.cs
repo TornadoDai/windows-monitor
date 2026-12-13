@@ -115,6 +115,7 @@ public partial class ModulesPage : UserControl
 
     private async Task ApplyPresetAsync(MonitoringPreset preset, string label)
     {
+        TxtPresetStatus.Visibility = Visibility.Visible;
         TxtPresetStatus.Text = $"正在应用 {label}...";
         await _onApplyPreset(preset);
         TxtPresetStatus.Text = $"已应用 {label}";

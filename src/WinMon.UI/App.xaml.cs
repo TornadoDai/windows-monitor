@@ -133,11 +133,11 @@ public partial class App : Application
             enc.Save(fs);
         }
 
-        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionDark, "01_overview_precision_dark.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.CyberCockpit, "02_overview_cyber_cockpit.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Modules, SkinId.PrecisionDark, "03_modules_presets_precision_dark.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.CyberCockpit, "01_overview_cyber_cockpit.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionDark, "02_overview_precision_dark.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Modules, SkinId.CyberCockpit, "03_modules_presets_cyber.png").ConfigureAwait(true);
 
-        // Capture full-screen Secondary-Screen Chart Telemetry Wall across all 3 skins
+        // Capture full-screen NEXUS-OS style Secondary-Screen Telemetry Wall
         var auditWall = new MonitorWallWindow(ChangeSkin, ToggleModuleAsync, autoPosition: false)
         {
             Width = 1280,
@@ -156,23 +156,32 @@ public partial class App : Application
         for (var i = 0; i < 20; i++)
         {
             var t = i / 19.0 * Math.PI * 2.0;
-            var cpu = Math.Clamp(_lastCore.CpuTotalPercent + Math.Sin(t * 1.7) * 14.0 + 18.0, 4, 96);
-            var gpu = Math.Clamp(_lastCore.Gpu3DPercent + Math.Cos(t * 1.3) * 12.0 + 15.0, 2, 95);
+            var cpu = Math.Clamp(_lastCore.CpuTotalPercent + Math.Sin(t * 1.7) * 18.0 + 48.0, 8, 94);
+            var gpu = Math.Clamp(_lastCore.Gpu3DPercent + Math.Cos(t * 1.3) * 16.0 + 58.0, 10, 96);
             var snap = new WinMon.Contracts.Ipc.CorePerfSnapshot
             {
                 CpuTotalPercent = (float)cpu,
-                CpuFrequencyMhz = _lastCore.CpuFrequencyMhz > 0 ? _lastCore.CpuFrequencyMhz : 4200,
+                CpuFrequencyMhz = _lastCore.CpuFrequencyMhz > 0 ? _lastCore.CpuFrequencyMhz : 4850,
                 MemTotalBytes = _lastCore.MemTotalBytes > 0 ? _lastCore.MemTotalBytes : 33_718_000_000UL,
-                MemUsedBytes = _lastCore.MemUsedBytes > 0 ? _lastCore.MemUsedBytes : 14_800_000_000UL,
+                MemUsedBytes = _lastCore.MemUsedBytes > 0 ? _lastCore.MemUsedBytes : 16_800_000_000UL,
                 Gpu3DPercent = (float)gpu,
                 GpuVramTotalBytes = _lastCore.GpuVramTotalBytes > 0 ? _lastCore.GpuVramTotalBytes : 8_589_934_592UL,
-                GpuVramUsedBytes = _lastCore.GpuVramUsedBytes > 0 ? _lastCore.GpuVramUsedBytes : 4_120_000_000UL,
+                GpuVramUsedBytes = _lastCore.GpuVramUsedBytes > 0 ? _lastCore.GpuVramUsedBytes : 4_620_000_000UL,
                 DiskReadBytesPerSec = (ulong)(Math.Max(0.2, 24.0 + Math.Sin(t * 2.1) * 18.0) * 1024 * 1024),
                 DiskWriteBytesPerSec = (ulong)(Math.Max(0.1, 8.0 + Math.Cos(t * 1.9) * 6.0) * 1024 * 1024),
                 NetRxBytesPerSec = (ulong)(Math.Max(15, 650 + Math.Sin(t * 2.4) * 520) * 1024),
                 NetTxBytesPerSec = (ulong)(Math.Max(5, 180 + Math.Cos(t * 1.8) * 120) * 1024)
             };
-            auditWall.UpdateFastTelemetry(snap, _lastHw);
+            var hwSnap = new WinMon.Contracts.Ipc.HardwareSnapshot
+            {
+                CpuPackageTempC = (float)(60.0 + Math.Sin(t) * 5.0),
+                CpuPackagePowerW = (float)(98.0 + Math.Sin(t) * 24.0),
+                GpuCoreTempC = (float)(65.0 + Math.Cos(t) * 4.0),
+                GpuPowerW = (float)(215.0 + Math.Cos(t) * 35.0),
+                PrimaryFanRpm = (float)(1760 + Math.Sin(t) * 90),
+                GpuFanRpm = (float)(2080 + Math.Cos(t) * 110)
+            };
+            auditWall.UpdateFastTelemetry(snap, hwSnap);
         }
 
         async Task CaptureWallAsync(SkinId skin, string fileName)
@@ -191,8 +200,44 @@ public partial class App : Application
 
         await CaptureWallAsync(SkinId.CyberCockpit, "04_monitor_wall_cyber_cockpit.png").ConfigureAwait(true);
         await CaptureWallAsync(SkinId.PrecisionDark, "05_monitor_wall_precision_dark.png").ConfigureAwait(true);
-        await CaptureWallAsync(SkinId.PrecisionLight, "06_monitor_wall_precision_light.png").ConfigureAwait(true);
         auditWall.Close();
+
+        // Verify transparent TaskbarStripWindow with new CPU/RAM vector icons
+        var strip = new Views.TaskbarStripWindow(0, autoDock: false)
+        {
+            ShowActivated = false,
+            Left = -10000,
+            Top = -10000
+        };
+        strip.Show();
+        strip.UpdateTelemetry(new WinMon.Contracts.Ipc.CorePerfSnapshot
+        {
+            CpuTotalPercent = 18.4f,
+            MemTotalBytes = 33_718_000_000UL,
+            MemUsedBytes = 15_510_000_000UL,
+            NetRxBytesPerSec = 12_800_000,
+            NetTxBytesPerSec = 390_000
+        });
+        strip.Measure(new Size(strip.Width, strip.Height));
+        strip.Arrange(new Rect(0, 0, strip.Width, strip.Height));
+        strip.UpdateLayout();
+        await Dispatcher.Yield(DispatcherPriority.Render);
+
+        var stripRtb = new RenderTargetBitmap((int)strip.Width, (int)strip.Height, 96, 96, PixelFormats.Pbgra32);
+        stripRtb.Render(strip.Content as Visual ?? strip);
+        var px = new byte[4];
+        stripRtb.CopyPixels(new Int32Rect(0, 0, 1, 1), px, 4, 0);
+        if (px[3] != 0)
+        {
+            throw new InvalidOperationException($"TaskbarStrip background is not transparent (corner alpha={px[3]})");
+        }
+        var stripEnc = new PngBitmapEncoder();
+        stripEnc.Frames.Add(BitmapFrame.Create(stripRtb));
+        await using (var sfs = File.Create(Path.Combine(outDir, "06_taskbar_strip_transparent.png")))
+        {
+            stripEnc.Save(sfs);
+        }
+        strip.Close();
 
         ThemeManager.ApplySkin(origSkin);
     }
