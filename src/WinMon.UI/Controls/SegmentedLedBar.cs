@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using WinMon.UI.Services;
 
 namespace WinMon.UI.Controls;
 
@@ -16,6 +17,20 @@ public sealed class SegmentedLedBar : FrameworkElement
     public static readonly DependencyProperty EnableNeonGlowProperty = DependencyProperty.Register(
         nameof(EnableNeonGlow), typeof(bool), typeof(SegmentedLedBar),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private bool _isThemeSubscribed;
+    private bool _themeCacheDirty = true;
+
+    private Brush _inactiveBrush = Brushes.DimGray;
+    private Brush _accentBrush = Brushes.DeepSkyBlue;
+    private Brush _warnBrush = Brushes.Orange;
+    private Brush _dangerBrush = Brushes.Red;
+
+    public SegmentedLedBar()
+    {
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
 
     public double Value
     {
@@ -35,6 +50,55 @@ public sealed class SegmentedLedBar : FrameworkElement
         set => SetValue(EnableNeonGlowProperty, value);
     }
 
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_isThemeSubscribed)
+        {
+            ThemeManager.SkinChanged += OnThemeSkinChanged;
+            _isThemeSubscribed = true;
+        }
+        _themeCacheDirty = true;
+        InvalidateVisual();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_isThemeSubscribed)
+        {
+            ThemeManager.SkinChanged -= OnThemeSkinChanged;
+            _isThemeSubscribed = false;
+        }
+    }
+
+    private void OnThemeSkinChanged(WinMon.Contracts.Config.SkinId _)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            _themeCacheDirty = true;
+            InvalidateVisual();
+        }
+        else
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                _themeCacheDirty = true;
+                InvalidateVisual();
+            });
+        }
+    }
+
+    private void EnsureThemeCache()
+    {
+        if (!_themeCacheDirty) return;
+
+        _inactiveBrush = ControlRenderResources.ResolveFrozenBrush(this, "BrushStep5", Brushes.DimGray);
+        _accentBrush = ControlRenderResources.ResolveFrozenBrush(this, "BrushAccent9", Brushes.DeepSkyBlue);
+        _warnBrush = ControlRenderResources.ResolveFrozenBrush(this, "BrushWarning9", Brushes.Orange);
+        _dangerBrush = ControlRenderResources.ResolveFrozenBrush(this, "BrushDanger9", Brushes.Red);
+
+        _themeCacheDirty = false;
+    }
+
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
@@ -47,10 +111,7 @@ public sealed class SegmentedLedBar : FrameworkElement
         var segW = (w - gap * (count - 1)) / count;
         if (segW < 1.5) return;
 
-        var inactive = TryFindResource("BrushStep5") as Brush ?? Brushes.DimGray;
-        var accent = TryFindResource("BrushAccent9") as Brush ?? Brushes.DeepSkyBlue;
-        var warn = TryFindResource("BrushWarning9") as Brush ?? Brushes.Orange;
-        var danger = TryFindResource("BrushDanger9") as Brush ?? Brushes.Red;
+        EnsureThemeCache();
 
         var pct = Math.Clamp(Value, 0.0, 100.0);
         var activeCount = pct > 0.5 ? Math.Max(1, (int)Math.Round(pct / 100.0 * count)) : 0;
@@ -63,12 +124,12 @@ public sealed class SegmentedLedBar : FrameworkElement
             if (i < activeCount)
             {
                 var segRatio = (i + 1.0) / count;
-                var segBrush = segRatio > 0.82 ? danger : segRatio > 0.60 ? warn : accent;
+                var segBrush = segRatio > 0.82 ? _dangerBrush : segRatio > 0.60 ? _warnBrush : _accentBrush;
                 dc.DrawRoundedRectangle(segBrush, null, rect, radius, radius);
             }
             else
             {
-                dc.DrawRoundedRectangle(inactive, null, rect, radius, radius);
+                dc.DrawRoundedRectangle(_inactiveBrush, null, rect, radius, radius);
             }
         }
     }

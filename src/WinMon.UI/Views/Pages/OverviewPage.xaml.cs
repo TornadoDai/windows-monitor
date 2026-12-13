@@ -64,7 +64,7 @@ public partial class OverviewPage : UserControl
         TxtCpuValue.Text = $"{cpuPct:F1}%";
         RingCpu.Value = cpuPct;
         RingCpu.CenterText = $"{cpuPct:F0}%";
-        var freqText = snap.CpuFrequencyMhz > 0 ? $"{snap.CpuFrequencyMhz:F0} MHz" : "-- MHz";
+        var freqText = snap.CpuFrequencyMhz > 0 ? $"{snap.CpuFrequencyMhz / 1000.0:F2} GHz" : "-- GHz";
         TxtCpuSub.Text = hw.CpuPackageTempC > 0 ? $"{freqText} | {hw.CpuPackageTempC:F0}°C" : freqText;
 
         var memPct = snap.MemTotalBytes > 0 ? Math.Clamp(snap.MemUsedBytes * 100.0 / snap.MemTotalBytes, 0, 100) : 0;
@@ -107,7 +107,13 @@ public partial class OverviewPage : UserControl
 
     public void UpdateDetails(CoreDetailsDto details)
     {
-        TxtCpuModel.Text = details.CpuModel;
+        var cpuModel = string.IsNullOrWhiteSpace(details.CpuModel) ? "CPU" : details.CpuModel.Trim();
+        TxtCpuModel.Text = cpuModel;
+        TxtCpuModel.ToolTip = cpuModel;
+
+        var gpuModel = string.IsNullOrWhiteSpace(details.GpuModel) ? "GPU" : details.GpuModel.Trim();
+        TxtGpuModel.Text = FormatCompactGpuTitle(gpuModel);
+        TxtGpuModel.ToolTip = gpuModel;
 
         var cores = new List<CoreItemVm>(details.CoreLoads.Length);
         for (var i = 0; i < details.CoreLoads.Length; i++)
@@ -140,6 +146,19 @@ public partial class OverviewPage : UserControl
                 $"↓ {FormatHelper.FormatSpeed(a.RxBytesPerSec)} | ↑ {FormatHelper.FormatSpeed(a.TxBytesPerSec)}"));
         }
         AdapterList.ItemsSource = adapters;
+    }
+
+    private static string FormatCompactGpuTitle(string fullName)
+    {
+        if (fullName.Length <= 26) return fullName;
+        var trimmed = fullName;
+        if (trimmed.StartsWith("NVIDIA ", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed[7..].TrimStart();
+        else if (trimmed.StartsWith("AMD ", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed[4..].TrimStart();
+        else if (trimmed.StartsWith("Intel(R) ", StringComparison.OrdinalIgnoreCase))
+            trimmed = trimmed[9..].TrimStart();
+        return string.IsNullOrWhiteSpace(trimmed) ? fullName : trimmed;
     }
 
     private void LegendToggle_Click(object sender, RoutedEventArgs e) => RedrawSparklines();

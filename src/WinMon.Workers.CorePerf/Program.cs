@@ -17,7 +17,7 @@ public static class Program
         SupervisorWatchdog.Start(cmdArgs.SupervisorPid, cts);
 
         using var snapshotBus = new SharedSnapshotBus(create: true);
-        var cpu = new CpuCollector();
+        using var cpu = new CpuCollector();
         var mem = new MemoryCollector();
         var net = new NetworkCollector();
         using var diskGpu = new DiskGpuCollector();
@@ -27,7 +27,8 @@ public static class Program
             cpu.CpuModel,
             [],
             [],
-            []);
+            [],
+            diskGpu.GpuModel);
         var detailsLock = new object();
 
         var sampleTask = Task.Run(async () =>
@@ -45,7 +46,7 @@ public static class Program
 
                 snapshotBus.WriteCorePerf(snap);
 
-                var dto = new CoreDetailsDto(nowMs, cpu.CpuModel, coreLoads, disks, adapters);
+                var dto = new CoreDetailsDto(nowMs, cpu.CpuModel, coreLoads, disks, adapters, diskGpu.GpuModel);
                 lock (detailsLock)
                 {
                     latestDetails = dto;

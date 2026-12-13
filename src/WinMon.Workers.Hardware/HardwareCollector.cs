@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using LibreHardwareMonitor.Hardware;
 using WinMon.Contracts.Audit;
 using WinMon.Contracts.Config;
@@ -29,13 +30,14 @@ internal sealed class HardwareCollector : IDisposable
     private readonly Computer _computer;
     private readonly UpdateVisitor _visitor = new();
     private readonly bool _isElevated;
+    private readonly object _computerLock = new();
     private readonly object _fanLock = new();
     private readonly Dictionary<string, IControl> _touchedControls = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, FanCurveChannelState> _channelStates = new(StringComparer.OrdinalIgnoreCase);
     private FanControlConfig _fanConfig;
     private DateTime _lastFanEvalUtc = DateTime.UtcNow;
     private bool _lastOverheatLogged;
-    private bool _closed;
+    private int _disposed;
 
     public bool IsElevated => _isElevated;
     public bool IsDegraded { get; }
@@ -161,23 +163,41 @@ internal sealed class HardwareCollector : IDisposable
         var fans = new List<FanChannelDto>();
         var controls = new List<(ISensor Sensor, IControl Control)>();
 
-        try
+        if (Volatile.Read(ref _disposed) != 0)
         {
-            _computer.Accept(_visitor);
+            return new HardwareDetailsDto(
+                nowMs,
+                _isElevated,
+                IsDegraded,
+                StatusNote,
+                sensors,
+                drives,
+                fans);
+        }
 
-            foreach (var hw in _computer.Hardware)
+        lock (_computerLock)
+        {
+            if (Volatile.Read(ref _disposed) == 0)
             {
-                CollectHardwareRecursive(hw, sensors, fans, controls, ref snapshot);
-
-                if (hw.HardwareType == HardwareType.Storage)
+                try
                 {
-                    drives.Add(BuildSmartDrive(hw));
+                    _computer.Accept(_visitor);
+
+                    foreach (var hw in _computer.Hardware)
+                    {
+                        CollectHardwareRecursive(hw, sensors, fans, controls, ref snapshot);
+
+                        if (hw.HardwareType == HardwareType.Storage)
+                        {
+                            drives.Add(BuildSmartDrive(hw));
+                        }
+                    }
+                }
+                catch
+                {
+                    // Keep partial snapshot on transient hardware read error
                 }
             }
-        }
-        catch
-        {
-            // Keep partial snapshot on transient hardware read error
         }
 
         var fanActive = false;
@@ -187,7 +207,7 @@ internal sealed class HardwareCollector : IDisposable
         lock (_fanLock)
         {
             activeProfile = _fanConfig.ActiveProfile;
-            if (_fanConfig.Enabled && _isElevated && controls.Count > 0)
+            if (Volatile.Read(ref _disposed) == 0 && _fanConfig.Enabled && _isElevated && controls.Count > 0)
             {
                 fanActive = true;
                 var nowUtc = DateTime.UtcNow;
@@ -448,21 +468,75 @@ internal sealed class HardwareCollector : IDisposable
         return new SmartDriveDto(storage.Name, storage.Name, temp, health, powerOnHours, warning);
     }
 
+    internal static void TryStopKernelDriverService(int timeoutMs = 900)
+    {
+        try
+        {
+            var boundedTimeout = Math.Clamp(timeoutMs, 200, 1200);
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = "sc.exe",
+                Arguments = "stop R0WinMon_Workers_Hardware",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            });
+            if (proc is null)
+            {
+                return;
+            }
+
+            proc.OutputDataReceived += (_, _) => { };
+            proc.ErrorDataReceived += (_, _) => { };
+            proc.BeginOutputReadLine();
+            proc.BeginErrorReadLine();
+
+            if (!proc.WaitForExit(boundedTimeout))
+            {
+                try
+                {
+                    if (!proc.HasExited)
+                    {
+                        proc.Kill(entireProcessTree: true);
+                    }
+                }
+                catch
+                {
+                    // Best effort kill on timeout
+                }
+            }
+        }
+        catch
+        {
+            // Best effort: ignore when non-elevated or driver service is absent/already stopped
+        }
+    }
+
     public void Dispose()
     {
-        if (_closed) return;
-        _closed = true;
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         lock (_fanLock)
         {
             RestoreDefaultsLocked("dispose", "Hardware worker shutdown");
         }
-        try
+
+        lock (_computerLock)
         {
-            _computer.Close();
+            try
+            {
+                _computer.Close();
+            }
+            catch
+            {
+                // Best effort cleanup
+            }
         }
-        catch
-        {
-            // Best effort cleanup
-        }
+
+        TryStopKernelDriverService(timeoutMs: 900);
     }
 }

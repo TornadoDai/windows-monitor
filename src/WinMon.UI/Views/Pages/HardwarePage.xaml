@@ -6,13 +6,22 @@
              SnapsToDevicePixels="True">
 
     <Grid>
-        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
-            <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="硬件深度传感器模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,14" />
-                <Button x:Name="BtnEnableHardware" Content="{DynamicResource StrEnableHardware}" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableHardware_Click" HorizontalAlignment="Center" />
+        <!-- Disabled State -->
+        <controls:ChamferedPanel x:Name="DisabledPanel"
+                                 IsChamfered="{DynamicResource UseChamferedPanels}"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center">
+            <StackPanel HorizontalAlignment="Center" Margin="32,26">
+                <Border Width="44" Height="44" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" HorizontalAlignment="Center" Margin="0,0,0,14">
+                    <Path Width="22" Height="22" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconCpu}" />
+                </Border>
+                <TextBlock Text="硬件深度传感器模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                <TextBlock Text="启用后可实时监测封装温度、功耗、风扇转速并自定义调速曲线" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Center" Margin="0,0,0,16" />
+                <Button x:Name="BtnEnableHardware" Content="{DynamicResource StrEnableHardware}" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableHardware_Click" HorizontalAlignment="Center" Padding="18,8" />
             </StackPanel>
-        </Border>
+        </controls:ChamferedPanel>
 
+        <!-- Active State -->
         <Grid x:Name="ActivePanel" Visibility="Collapsed">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -20,8 +29,8 @@
             </Grid.RowDefinitions>
 
             <!-- Top Segmented Control & Banners -->
-            <StackPanel Grid.Row="0" Margin="0,0,0,14">
-                <Grid Margin="0,0,0,10">
+            <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                <Grid Margin="0,0,0,8">
                     <Border Style="{StaticResource SegmentedTrackStyle}" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton x:Name="SegSensors" Content="传感器总览" Style="{StaticResource SegmentedRadioStyle}" IsChecked="True" Checked="Seg_Checked" />
@@ -30,60 +39,101 @@
                         </StackPanel>
                     </Border>
 
-                    <TextBox x:Name="TxtSensorFilter" Width="220" FontSize="12" Tag="筛选硬件或传感器" HorizontalAlignment="Right" TextChanged="TxtSensorFilter_TextChanged" />
+                    <TextBox x:Name="TxtSensorFilter" Width="230" FontSize="12" Tag="筛选硬件或传感器" HorizontalAlignment="Right" TextChanged="TxtSensorFilter_TextChanged" />
                 </Grid>
 
-                <Border x:Name="DegradedBanner" Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8" Visibility="Collapsed">
-                    <TextBlock x:Name="TxtDegradedNote" Text="" FontSize="12" Foreground="{DynamicResource BrushWarning11}" />
+                <Border x:Name="DegradedBanner" Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconAlertTriangle}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtDegradedNote" Text="" FontSize="12" Foreground="{DynamicResource BrushWarning11}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </StackPanel>
                 </Border>
-                <Border x:Name="OverheatBanner" Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8" Visibility="Collapsed">
-                    <TextBlock Text="安全超温保护已触发，风扇已临时强制全速运行" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushDanger11}" />
+                <Border x:Name="OverheatBanner" Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushDanger11}" StrokeThickness="1.5" Data="{StaticResource IconAlertTriangle}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="安全超温保护已触发，风扇已临时强制全速运行" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushDanger11}" VerticalAlignment="Center" />
+                    </StackPanel>
                 </Border>
             </StackPanel>
 
             <!-- Sub-view 1: Sensors -->
             <ScrollViewer x:Name="ViewSensors" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                 <StackPanel>
-                    <UniformGrid Columns="4" Margin="0,0,0,14">
-                        <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,6,0">
-                            <StackPanel>
-                                <TextBlock Text="CPU 封装温度" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                <TextBlock x:Name="TxtCpuTemp" Text="-- °C" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,4" />
-                                <TextBlock x:Name="TxtCpuPower" Text="-- W" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                    <UniformGrid Columns="4" Margin="0,0,0,12">
+                        <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,6,0">
+                            <StackPanel Margin="14,12">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Border Width="20" Height="20" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,7,0">
+                                        <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconCpu}" />
+                                    </Border>
+                                    <TextBlock Text="CPU 封装温度" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock x:Name="TxtCpuTemp" Text="-- °C" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,0,0,4" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushStep11}" StrokeThickness="1.3" Data="{StaticResource IconBolt}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtCpuPower" Text="-- W" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                                </StackPanel>
                             </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0">
-                            <StackPanel>
-                                <TextBlock Text="GPU 核心温度" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                <TextBlock x:Name="TxtGpuTemp" Text="-- °C" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSecondary11}" Margin="0,6,0,4" />
-                                <TextBlock x:Name="TxtGpuPower" Text="-- W" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                        </controls:ChamferedPanel>
+
+                        <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="4,0,4,0">
+                            <StackPanel Margin="14,12">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Border Width="20" Height="20" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushSecondary9}" BorderThickness="0.5" Margin="0,0,7,0">
+                                        <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconGpu}" />
+                                    </Border>
+                                    <TextBlock Text="GPU 核心温度" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock x:Name="TxtGpuTemp" Text="-- °C" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSecondary11}" Margin="0,0,0,4" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushStep11}" StrokeThickness="1.3" Data="{StaticResource IconBolt}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtGpuPower" Text="-- W" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                                </StackPanel>
                             </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0">
-                            <StackPanel>
-                                <TextBlock Text="主板温度" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                <TextBlock x:Name="TxtMbTemp" Text="-- °C" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,6,0,4" />
-                                <TextBlock x:Name="TxtStorageTemp" Text="硬盘峰值 -- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                        </controls:ChamferedPanel>
+
+                        <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="4,0,4,0">
+                            <StackPanel Margin="14,12">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Border Width="20" Height="20" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushWarning3}" BorderBrush="{DynamicResource BrushWarning6}" BorderThickness="0.5" Margin="0,0,7,0">
+                                        <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconTemp}" />
+                                    </Border>
+                                    <TextBlock Text="主板温度" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock x:Name="TxtMbTemp" Text="-- °C" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,4" />
+                                <TextBlock x:Name="TxtStorageTemp" Text="硬盘峰值 -- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource FlatCardStyle}" Margin="6,0,0,0">
-                            <StackPanel>
-                                <TextBlock Text="风扇转速" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                <TextBlock x:Name="TxtPrimaryFan" Text="-- RPM" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSuccess11}" Margin="0,6,0,4" />
-                                <TextBlock x:Name="TxtGpuFan" Text="GPU -- RPM" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                        </controls:ChamferedPanel>
+
+                        <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="6,0,0,0">
+                            <StackPanel Margin="14,12">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <Border Width="20" Height="20" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" BorderThickness="0.5" Margin="0,0,7,0">
+                                        <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconFan}" />
+                                    </Border>
+                                    <TextBlock Text="风扇转速" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock x:Name="TxtPrimaryFan" Text="-- RPM" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSuccess11}" Margin="0,0,0,4" />
+                                <TextBlock x:Name="TxtGpuFan" Text="GPU -- RPM" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
-                        </Border>
+                        </controls:ChamferedPanel>
                     </UniformGrid>
 
-                    <Border Style="{StaticResource FlatCardStyle}">
-                        <StackPanel>
+                    <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}">
+                        <StackPanel Margin="16,14">
                             <Grid Margin="0,0,0,10">
-                                <TextBlock Text="{DynamicResource StrSensorsTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                                <TextBlock x:Name="TxtSensorCount" Text="0 项" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="24" Height="24" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,9,0">
+                                        <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconActivity}" />
+                                    </Border>
+                                    <TextBlock Text="{DynamicResource StrSensorsTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Border Style="{StaticResource BadgePillStyle}" HorizontalAlignment="Right">
+                                    <TextBlock x:Name="TxtSensorCount" Text="0 项" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                                </Border>
                             </Grid>
 
-                            <!-- Column Header -->
-                            <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                            <Border Style="{StaticResource TableHeaderBorderStyle}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="2*" />
@@ -101,7 +151,7 @@
                             <ItemsControl x:Name="SensorList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
+                                        <Border Style="{StaticResource HoverRowBorderStyle}">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="2*" />
@@ -109,8 +159,8 @@
                                                     <ColumnDefinition Width="120" />
                                                     <ColumnDefinition Width="110" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding HardwareName}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding SensorName}" FontSize="14" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="0" Text="{Binding HardwareName}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <TextBlock Grid.Column="1" Text="{Binding SensorName}" FontSize="14" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0" />
                                                 <TextBlock Grid.Column="2" Text="{Binding SensorType}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="3" Text="{Binding ValueText}" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                             </Grid>
@@ -119,36 +169,54 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-                    </Border>
+                    </controls:ChamferedPanel>
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- Sub-view 2: Fan Curve -->
+            <!-- Sub-view 2: Interactive Fan Curve Editor -->
             <ScrollViewer x:Name="ViewFanCurve" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
                 <StackPanel>
-                    <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
-                        <Grid>
+                    <!-- Master Fan Takeover Strip -->
+                    <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,0,12">
+                        <Grid Margin="16,12">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="接管主板与显卡风扇调速" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <Border Width="28" Height="28" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                    <Path Width="15" Height="15" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconFan}" />
+                                </Border>
+                                <TextBlock Text="接管主板与显卡风扇调速" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="0,0,14,0" />
                                 <CheckBox x:Name="ChkFanControl" Style="{StaticResource ToggleSwitchStyle}" Click="ChkFanControl_Click" Margin="0,0,12,0" />
-                                <TextBlock x:Name="TxtFanControlState" Text="BIOS 自动" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                <Border Style="{StaticResource BadgePillStyle}">
+                                    <TextBlock x:Name="TxtFanControlState" Text="BIOS 自动" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" />
+                                </Border>
                             </StackPanel>
 
-                            <Button Content="恢复 BIOS 默认" Style="{StaticResource ActionButtonStyle}" HorizontalAlignment="Right" Click="BtnRestoreBios_Click" />
+                            <Button Style="{StaticResource ActionButtonStyle}" HorizontalAlignment="Right" Click="BtnRestoreBios_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushStep12}" StrokeThickness="1.4" Data="{StaticResource IconRefresh}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="恢复 BIOS 默认" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                         </Grid>
-                    </Border>
+                    </controls:ChamferedPanel>
 
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="280" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="320" />
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Style="{StaticResource FlatCardStyle}">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,14">
-                                    <TextBlock Text="温控响应曲线" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        <!-- Left: Interactive Draggable Bezier Fan Curve -->
+                        <controls:ChamferedPanel Grid.Column="0" IsChamfered="{DynamicResource UseChamferedPanels}">
+                            <StackPanel Margin="16,14">
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Width="24" Height="24" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,9,0">
+                                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconSliders}" />
+                                        </Border>
+                                        <TextBlock Text="温控响应曲线" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                    </StackPanel>
+
                                     <Border Style="{StaticResource SegmentedTrackStyle}" HorizontalAlignment="Right">
                                         <StackPanel Orientation="Horizontal">
                                             <RadioButton x:Name="RadQuiet" Content="静音" Style="{StaticResource SegmentedRadioStyle}" Tag="静音" Click="BtnProfile_Click" />
@@ -159,44 +227,144 @@
                                     </Border>
                                 </Grid>
 
-                                <Border Style="{StaticResource InnerWellStyle}" Padding="10,10,10,8">
-                                    <controls:SmoothAreaChart x:Name="FanChart" Height="210" />
-                                </Border>
-                            </StackPanel>
-                        </Border>
+                                <Grid Margin="0,0,0,10">
+                                    <TextBlock Text="拖拽圆点调速 | 双击曲线空白处添加节点 | 右键内部节点删除" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtCurveSaveStatus" Text="实时同步" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
 
-                        <Border Grid.Column="2" Style="{StaticResource FlatCardStyle}">
-                            <StackPanel>
-                                <TextBlock Text="曲线控制点" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
-                                <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                                <Border Style="{StaticResource InnerWellStyle}" Padding="10,10,10,8" Margin="0,0,0,12">
+                                    <controls:SmoothAreaChart x:Name="FanChart"
+                                                              Height="238"
+                                                              IsEditable="True"
+                                                              MinX="20"
+                                                              MaxX="95"
+                                                              ShowSquareGrid="True" />
+                                </Border>
+
+                                <!-- Curve Actions Bar -->
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="BtnAddCurvePoint" Style="{StaticResource ActionButtonStyle}" Click="BtnAddCurvePoint_Click" Margin="0,0,8,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.7" Data="{StaticResource IconPlus}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="添加点" FontSize="12" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button x:Name="BtnResetProfilePreset" Style="{StaticResource ActionButtonStyle}" Click="BtnResetProfilePreset_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushStep11}" StrokeThickness="1.5" Data="{StaticResource IconRefresh}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="恢复默认预设" FontSize="12" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+
+                                    <Button x:Name="BtnApplyCustomCurve" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right" Click="BtnApplyCustomCurve_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushOnAccent}" StrokeThickness="1.8" Data="{StaticResource IconCheck}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="应用自定义曲线" FontSize="12" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+                        </controls:ChamferedPanel>
+
+                        <!-- Right: Numeric Control Points Table -->
+                        <controls:ChamferedPanel Grid.Column="2" IsChamfered="{DynamicResource UseChamferedPanels}">
+                            <StackPanel Margin="16,14">
+                                <Grid Margin="0,0,0,10">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Width="24" Height="24" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushWarning3}" BorderBrush="{DynamicResource BrushWarning6}" BorderThickness="0.5" Margin="0,0,9,0">
+                                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconTemp}" />
+                                        </Border>
+                                        <TextBlock Text="曲线控制点" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Border Style="{StaticResource BadgePillStyle}" HorizontalAlignment="Right">
+                                        <TextBlock x:Name="TxtPointCount" Text="5 / 8 点" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushAccent11}" FontWeight="SemiBold" />
+                                    </Border>
+                                </Grid>
+
+                                <Border Style="{StaticResource TableHeaderBorderStyle}">
                                     <Grid>
-                                        <TextBlock Text="温度阈值" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
-                                        <TextBlock Text="目标占空比" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="34" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="温度 (°C)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                        <TextBlock Grid.Column="1" Text="占空比 (%)" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                        <TextBlock Grid.Column="2" Text="删" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Center" />
                                     </Grid>
                                 </Border>
+
                                 <ItemsControl x:Name="CurvePointsList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,9">
+                                            <Border Style="{StaticResource HoverRowBorderStyle}" Padding="6,6">
                                                 <Grid>
-                                                    <TextBlock Text="{Binding TempLabel}" Style="{StaticResource TabularBodyStyle}" Foreground="{DynamicResource BrushStep12}" />
-                                                    <TextBlock Text="{Binding PercentLabel}" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" HorizontalAlignment="Right" />
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="34" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBox Text="{Binding TempText, Mode=OneWay}"
+                                                                 Width="58"
+                                                                 FontSize="12"
+                                                                 Padding="6,4"
+                                                                 LostFocus="PointTemp_LostFocus"
+                                                                 KeyDown="PointInput_KeyDown" />
+                                                        <TextBlock Text="°C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBox Text="{Binding PercentText, Mode=OneWay}"
+                                                                 Width="58"
+                                                                 FontSize="12"
+                                                                 Padding="6,4"
+                                                                 LostFocus="PointPercent_LostFocus"
+                                                                 KeyDown="PointInput_KeyDown" />
+                                                        <TextBlock Text="%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushAccent11}" FontWeight="SemiBold" Margin="5,0,0,0" VerticalAlignment="Center" />
+                                                    </StackPanel>
+
+                                                    <Button Grid.Column="2"
+                                                            Style="{StaticResource DangerIconButtonStyle}"
+                                                            Width="26"
+                                                            Height="26"
+                                                            Tag="{Binding Index}"
+                                                            IsEnabled="{Binding CanDelete}"
+                                                            ToolTip="删除控制点"
+                                                            Click="BtnDeleteCurvePoint_Click"
+                                                            HorizontalAlignment="Center">
+                                                        <Path Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Data="{StaticResource IconTrash}" />
+                                                    </Button>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+
+                                <Border Style="{StaticResource InnerWellStyle}" Padding="10,8" Margin="0,10,0,0">
+                                    <TextBlock Text="安全约束: 温度 20-95°C | 转速 20-100% | >= 95°C 自动全速保护" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextWrapping="Wrap" />
+                                </Border>
                             </StackPanel>
-                        </Border>
+                        </controls:ChamferedPanel>
                     </Grid>
                 </StackPanel>
             </ScrollViewer>
 
             <!-- Sub-view 3: SMART Drives -->
             <ScrollViewer x:Name="ViewSmart" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
-                <Border Style="{StaticResource FlatCardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource StrSmartTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}">
+                    <StackPanel Margin="16,14">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Border Width="24" Height="24" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" BorderThickness="0.5" Margin="0,0,9,0">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconDisk}" />
+                            </Border>
+                            <TextBlock Text="{DynamicResource StrSmartTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        </StackPanel>
+
                         <ItemsControl x:Name="SmartList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -208,7 +376,7 @@
                                                 <ColumnDefinition Width="160" />
                                                 <ColumnDefinition Width="120" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding TempText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0">
                                                 <TextBlock Text="{Binding HealthText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushSuccess11}" Margin="0,0,0,4" />
@@ -221,7 +389,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </Border>
+                </controls:ChamferedPanel>
             </ScrollViewer>
         </Grid>
     </Grid>

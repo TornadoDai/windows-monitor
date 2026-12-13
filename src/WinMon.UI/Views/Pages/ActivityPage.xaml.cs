@@ -7,7 +7,7 @@ namespace WinMon.UI.Views.Pages;
 
 public partial class ActivityPage : UserControl
 {
-    public sealed record SummaryVm(string ProcessName, string DurationText, double SharePercent);
+    public sealed record SummaryVm(string RankTag, string ProcessName, string DurationText, double SharePercent);
     public sealed record SessionVm(string ProcessName, string WindowTitle, string DurationText);
 
     private readonly Func<ModuleId, bool, Task> _onToggleModule;
@@ -28,10 +28,23 @@ public partial class ActivityPage : UserControl
     {
         TxtActiveTime.Text = FormatDuration(details.TotalActiveSecondsToday);
         TxtIdleTime.Text = FormatDuration(details.TotalIdleSecondsToday);
-        TxtCurrentApp.Text = details.CurrentlyIdle ? "空闲" : (string.IsNullOrEmpty(details.CurrentApp) ? "--" : details.CurrentApp);
+        TxtCurrentApp.Text = details.CurrentlyIdle ? "空闲中" : (string.IsNullOrEmpty(details.CurrentApp) ? "--" : details.CurrentApp);
+
+        var totalSec = details.TotalActiveSecondsToday + details.TotalIdleSecondsToday;
+        var focusPct = totalSec > 0 ? details.TotalActiveSecondsToday * 100.0 / totalSec : 0.0;
+        RingFocusRatio.Value = focusPct;
+        RingFocusRatio.CenterText = $"{focusPct:F0}%";
+        TxtFocusSummary.Text = $"专注率 {focusPct:F0}%";
+        TxtAppsCount.Text = $"统计应用 {details.Summaries.Count} 款";
+        TxtSessionsSub.Text = $"窗口切换 {details.RecentSessions.Count} 次";
+        TxtEmptySummary.Visibility = details.Summaries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         SummaryList.ItemsSource = details.Summaries
-            .Select(s => new SummaryVm(s.ProcessName, $"{FormatDuration(s.ActiveSeconds)} ({s.SharePercent:F1}%)", s.SharePercent))
+            .Select((s, idx) => new SummaryVm(
+                $"#{idx + 1:D2}",
+                s.ProcessName,
+                $"{FormatDuration(s.ActiveSeconds)} ({s.SharePercent:F1}%)",
+                Math.Clamp(s.SharePercent, 0, 100)))
             .ToList();
 
         SessionsList.ItemsSource = details.RecentSessions

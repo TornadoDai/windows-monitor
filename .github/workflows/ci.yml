@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and Test (.NET 8 Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore WindowsMonitor.sln
+
+      - name: Verify UI rules
+        shell: powershell
+        run: |
+          $global:LASTEXITCODE = 0
+          & ".\scripts\verify-ui-rules.ps1"
+          if (-not $? -or $LASTEXITCODE -ne 0) {
+            throw "UI rules verification failed (exit code: $LASTEXITCODE)"
+          }
+
+      - name: Build solution (Release)
+        run: dotnet build WindowsMonitor.sln -c Release --no-restore
+
+      - name: Run automated tests (Release)
+        run: dotnet test WindowsMonitor.sln -c Release --no-build --verbosity normal

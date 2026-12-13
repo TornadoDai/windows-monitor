@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using WinMon.Contracts.Config;
 using WinMon.Contracts.Ipc;
 using WinMon.Contracts.Modules;
@@ -12,9 +13,11 @@ public partial class ModulesPage : UserControl
 {
     public sealed record ModuleRowVm(
         ModuleId ModuleId,
+        Geometry? IconGeometry,
         string DisplayName,
         string Subtitle,
         string StateText,
+        string StateKind,
         string PidText,
         string MemoryText,
         string CpuText,
@@ -68,24 +71,25 @@ public partial class ModulesPage : UserControl
                 totalBytes += m.WorkingSetBytes;
             }
 
-            var (title, scope) = GetModuleLabel(m.ModuleId);
+            var (title, scope, iconKey) = GetModuleMeta(m.ModuleId);
             var adminTag = desc.RequiresAdmin ? "需管理员权限" : "标准权限";
-            var milestoneTag = adminTag;
-            var stateText = m.State switch
+            var (stateText, stateKind) = m.State switch
             {
-                ModuleState.Running => "运行中",
-                ModuleState.Degraded => m.StatusMessage,
-                ModuleState.Starting => "启动中",
-                ModuleState.Stopping => "停止中",
-                ModuleState.Faulted => m.StatusMessage,
-                _ => "已停止"
+                ModuleState.Running => ("运行中", "running"),
+                ModuleState.Degraded => (string.IsNullOrWhiteSpace(m.StatusMessage) ? "降级运行" : m.StatusMessage, "degraded"),
+                ModuleState.Starting => ("启动中", "degraded"),
+                ModuleState.Stopping => ("停止中", "stopped"),
+                ModuleState.Faulted => (string.IsNullOrWhiteSpace(m.StatusMessage) ? "异常" : m.StatusMessage, "faulted"),
+                _ => ("已停止", "stopped")
             };
 
             rows.Add(new ModuleRowVm(
                 m.ModuleId,
+                TryFindResource(iconKey) as Geometry,
                 title,
-                $"{scope} | {milestoneTag}",
+                $"{scope} | {adminTag}",
                 stateText,
+                stateKind,
                 m.Pid > 0 ? $"PID {m.Pid}" : "--",
                 m.WorkingSetBytes > 0 ? FormatHelper.FormatMegabytes(m.WorkingSetBytes) : "0 MB",
                 m.Pid > 0 ? $"{m.CpuPercent:F1}%" : "--",
@@ -93,8 +97,12 @@ public partial class ModulesPage : UserControl
                 desc.ImplementedMilestone <= 3));
         }
 
+        var totalModules = Math.Max(1, state.Modules.Count);
         TxtTotalMem.Text = FormatHelper.FormatMegabytes(totalBytes);
-        TxtActiveWorkers.Text = $"活跃服务 {activeCount} 项";
+        TxtActiveWorkers.Text = $"活跃服务 {activeCount} / {state.Modules.Count} 项";
+        RingActiveModules.Value = activeCount * 100.0 / totalModules;
+        RingActiveModules.CenterText = $"{activeCount}/{state.Modules.Count}";
+
         ModulesList.ItemsSource = rows;
         SyncMatchingPreset(state);
     }
@@ -127,18 +135,18 @@ public partial class ModulesPage : UserControl
     private async void PresetPro_Click(object sender, RoutedEventArgs e) => await ApplyPresetAsync(MonitoringPreset.FullPro, "全能留档");
     private void BtnOpenMonitorWall_Click(object sender, RoutedEventArgs e) => _onOpenMonitorWall();
 
-    private static (string Title, string Scope) GetModuleLabel(ModuleId id) => id switch
+    private static (string Title, string Scope, string IconKey) GetModuleMeta(ModuleId id) => id switch
     {
-        ModuleId.CorePerf => ("核心性能监控", "CPU / 内存 / 磁盘 / 网卡 / 基础 GPU"),
-        ModuleId.Hardware => ("硬件深度传感器", "温度 / 风扇转速 / 功耗 / 电压 / SMART"),
-        ModuleId.ProcessNet => ("进程与网络控制", "进程树 / 端口连接 / 防火墙断网 / 内存清理"),
-        ModuleId.Activity => ("应用使用行为", "前台软件时长 / 空闲与锁屏分割"),
-        ModuleId.SystemInfo => ("系统与外设状态", "电源计划 / USB 与蓝牙 / 服务 / 启动项 / 事件"),
-        ModuleId.NetProbe => ("网络质量探测", "ICMP 与 TCP 延迟 / 丢包 / Wi-Fi 信号"),
-        ModuleId.Telemetry => ("分级归档与时序库", "SQLite WAL / CSV 与 JSON / Prometheus / InfluxDB"),
-        ModuleId.Automation => ("智能告警与联动", "复合阈值 / 多渠道 Webhook / 自动脚本"),
-        ModuleId.WebMirror => ("局域网 Web 镜像", "只读实时面板 / Token 鉴权"),
-        _ => (id.ToString(), string.Empty)
+        ModuleId.CorePerf => ("核心性能监控", "CPU / 内存 / 磁盘 / 网卡 / 基础 GPU", "IconOverview"),
+        ModuleId.Hardware => ("硬件深度传感器", "温度 / 风扇转速 / 功耗 / 电压 / SMART", "IconCpu"),
+        ModuleId.ProcessNet => ("进程与网络控制", "进程树 / 端口连接 / 防火墙断网 / 内存清理", "IconList"),
+        ModuleId.Activity => ("应用使用行为", "前台软件时长 / 空闲与锁屏分割", "IconClock"),
+        ModuleId.SystemInfo => ("系统与外设状态", "电源计划 / USB 与蓝牙 / 服务 / 启动项 / 事件", "IconMonitor"),
+        ModuleId.NetProbe => ("网络质量探测", "ICMP 与 TCP 延迟 / 丢包 / Wi-Fi 信号", "IconWifi"),
+        ModuleId.Telemetry => ("分级归档与时序库", "SQLite WAL / CSV 与 JSON / Prometheus / InfluxDB", "IconDatabase"),
+        ModuleId.Automation => ("智能告警与联动", "复合阈值 / 多渠道 Webhook / 自动脚本", "IconBell"),
+        ModuleId.WebMirror => ("局域网 Web 镜像", "只读实时面板 / Cookie 令牌鉴权", "IconGlobe"),
+        _ => (id.ToString(), string.Empty, "IconModulesGrid")
     };
 
     private async void ModuleToggle_Click(object sender, RoutedEventArgs e)

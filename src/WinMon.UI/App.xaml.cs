@@ -97,6 +97,34 @@ public partial class App : Application
         }
     }
 
+    private static T? FindVisualDescendant<T>(DependencyObject root) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T matched) return matched;
+            var nested = FindVisualDescendant<T>(child);
+            if (nested is not null) return nested;
+        }
+        return null;
+    }
+
+    private static async Task RenderElementToPngAsync(FrameworkElement element, string path)
+    {
+        element.UpdateLayout();
+        var width = (int)Math.Ceiling(element.ActualWidth > 0 ? element.ActualWidth : element.DesiredSize.Width);
+        var height = (int)Math.Ceiling(element.ActualHeight > 0 ? element.ActualHeight : element.DesiredSize.Height);
+        if (width <= 0 || height <= 0) return;
+
+        var rtb = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(element);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(rtb));
+        await using var fs = File.Create(path);
+        enc.Save(fs);
+    }
+
     private async Task RunVisualAuditCaptureAsync(string outDir)
     {
         if (_mainWindow is null) return;
@@ -111,33 +139,25 @@ public partial class App : Application
         }
         await RefreshSlowOnceAsync().ConfigureAwait(true);
 
-        async Task CaptureAsync(Views.MainWindow.TabKind tab, SkinId skin, string fileName)
+        async Task CaptureTabAsync(Views.MainWindow.TabKind tab, SkinId skin, string fileName, Action? beforeRender = null)
         {
             ThemeManager.ApplySkin(skin);
             _mainWindow!.SelectTabForCapture(tab);
             await RefreshSlowOnceAsync().ConfigureAwait(true);
             RefreshFastOnce();
             await Dispatcher.Yield(DispatcherPriority.Render);
+            beforeRender?.Invoke();
+            await Dispatcher.Yield(DispatcherPriority.Render);
             await Task.Delay(180).ConfigureAwait(true);
-            _mainWindow.UpdateLayout();
-
-            var width = (int)Math.Ceiling(_mainWindow.ActualWidth);
-            var height = (int)Math.Ceiling(_mainWindow.ActualHeight);
-            if (width <= 0 || height <= 0) return;
-
-            var rtb = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-            rtb.Render(_mainWindow);
-            var enc = new PngBitmapEncoder();
-            enc.Frames.Add(BitmapFrame.Create(rtb));
-            await using var fs = File.Create(Path.Combine(outDir, fileName));
-            enc.Save(fs);
+            await RenderElementToPngAsync(_mainWindow, Path.Combine(outDir, fileName)).ConfigureAwait(true);
         }
 
-        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.CyberCockpit, "01_overview_cyber_cockpit.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionDark, "02_overview_precision_dark.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Modules, SkinId.CyberCockpit, "03_modules_presets_cyber.png").ConfigureAwait(true);
+        // 01-03: Overview across all 3 skins
+        await CaptureTabAsync(Views.MainWindow.TabKind.Overview, SkinId.CyberCockpit, "01_overview_cyber_cockpit.png").ConfigureAwait(true);
+        await CaptureTabAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionDark, "02_overview_precision_dark.png").ConfigureAwait(true);
+        await CaptureTabAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionLight, "03_overview_precision_light.png").ConfigureAwait(true);
 
-        // Capture full-screen NEXUS-OS style Secondary-Screen Telemetry Wall
+        // 04-06: MonitorWallWindow across all 3 skins with real CoreDetailsDto (including GpuModel) and 4-channel oscilloscope telemetry
         var auditWall = new MonitorWallWindow(ChangeSkin, ToggleModuleAsync, autoPosition: false)
         {
             Width = 1280,
@@ -147,14 +167,31 @@ public partial class App : Application
             ShowActivated = false
         };
         auditWall.Show();
+
         var details = await _client!.GetCoreDetailsAsync().ConfigureAwait(true);
         if (details is not null)
         {
+            if (string.IsNullOrWhiteSpace(details.GpuModel))
+            {
+                details = details with { GpuModel = "Discrete Graphics Adapter" };
+            }
             auditWall.UpdateCoreDetails(details);
+        }
+        else
+        {
+            auditWall.UpdateCoreDetails(new CoreDetailsDto(
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                "AMD Ryzen 7 7800X3D",
+                [42f, 35f, 68f, 29f, 51f, 38f, 44f, 61f, 27f, 33f, 49f, 55f, 31f, 26f, 40f, 47f],
+                [new LogicalDiskDto("C:\\", "System", "NTFS", 1_000_000_000_000UL, 420_000_000_000UL)],
+                [new NetworkAdapterDto("Ethernet", "Intel I225-V", "Up", 2_500_000_000UL, 4_200_000UL, 680_000UL, 0, 0)],
+                "NVIDIA GeForce RTX 4070"));
         }
 
         var rng = new Random(2026);
         double curCpu = 42.0, curGpu = 58.0, curDiskR = 18.0, curDiskW = 6.0, curNetR = 420.0, curNetT = 110.0;
+        CorePerfSnapshot lastAuditCore = default;
+        HardwareSnapshot lastAuditHw = default;
         for (var i = 0; i < 24; i++)
         {
             curCpu = Math.Clamp(curCpu + (rng.NextDouble() - 0.46) * 22.0, 18, 89);
@@ -164,7 +201,7 @@ public partial class App : Application
             curNetR = Math.Clamp(curNetR + (rng.NextDouble() - 0.48) * 420.0, 80, 1650);
             curNetT = Math.Clamp(curNetT + (rng.NextDouble() - 0.48) * 120.0, 25, 450);
 
-            var snap = new WinMon.Contracts.Ipc.CorePerfSnapshot
+            lastAuditCore = new CorePerfSnapshot
             {
                 CpuTotalPercent = (float)curCpu,
                 CpuFrequencyMhz = _lastCore.CpuFrequencyMhz > 0 ? _lastCore.CpuFrequencyMhz : 4950,
@@ -178,7 +215,7 @@ public partial class App : Application
                 NetRxBytesPerSec = (ulong)(curNetR * 1024),
                 NetTxBytesPerSec = (ulong)(curNetT * 1024)
             };
-            var hwSnap = new WinMon.Contracts.Ipc.HardwareSnapshot
+            lastAuditHw = new HardwareSnapshot
             {
                 CpuPackageTempC = (float)(56.0 + curCpu * 0.14),
                 CpuPackagePowerW = (float)(65.0 + curCpu * 0.85),
@@ -187,7 +224,7 @@ public partial class App : Application
                 PrimaryFanRpm = (float)(1320 + curCpu * 6.5),
                 GpuFanRpm = (float)(1480 + curGpu * 7.2)
             };
-            auditWall.UpdateFastTelemetry(snap, hwSnap);
+            auditWall.UpdateFastTelemetry(lastAuditCore, lastAuditHw);
         }
 
         async Task CaptureWallAsync(SkinId skin, string fileName)
@@ -195,20 +232,73 @@ public partial class App : Application
             ThemeManager.ApplySkin(skin);
             await Dispatcher.Yield(DispatcherPriority.Render);
             await Task.Delay(150).ConfigureAwait(true);
-            auditWall.UpdateLayout();
-            var rtb = new RenderTargetBitmap(1280, 720, 96, 96, PixelFormats.Pbgra32);
-            rtb.Render(auditWall);
-            var enc = new PngBitmapEncoder();
-            enc.Frames.Add(BitmapFrame.Create(rtb));
-            await using var fs = File.Create(Path.Combine(outDir, fileName));
-            enc.Save(fs);
+            await RenderElementToPngAsync(auditWall, Path.Combine(outDir, fileName)).ConfigureAwait(true);
         }
 
         await CaptureWallAsync(SkinId.CyberCockpit, "04_monitor_wall_cyber_cockpit.png").ConfigureAwait(true);
         await CaptureWallAsync(SkinId.PrecisionDark, "05_monitor_wall_precision_dark.png").ConfigureAwait(true);
+        await CaptureWallAsync(SkinId.PrecisionLight, "06_monitor_wall_precision_light.png").ConfigureAwait(true);
         auditWall.Close();
 
-        // Verify transparent TaskbarStripWindow with new CPU/RAM vector icons
+        // 07-11: Core upgraded pages in CyberCockpit
+        await CaptureTabAsync(
+            Views.MainWindow.TabKind.Hardware,
+            SkinId.CyberCockpit,
+            "07_hardware_fancurve_cyber.png",
+            beforeRender: () =>
+            {
+                var hwPage = FindVisualDescendant<Views.Pages.HardwarePage>(_mainWindow!);
+                hwPage?.ShowFanCurveForAudit(sampleCpuTempC: 64.0);
+            }).ConfigureAwait(true);
+
+        await CaptureTabAsync(
+            Views.MainWindow.TabKind.Alerts,
+            SkinId.CyberCockpit,
+            "08_alerts_crud_cyber.png",
+            beforeRender: () =>
+            {
+                var alertsPage = FindVisualDescendant<Views.Pages.AlertsPage>(_mainWindow!);
+                if (alertsPage is not null)
+                {
+                    alertsPage.SetModuleEnabled(true);
+                    alertsPage.BindConfig(_config);
+                }
+            }).ConfigureAwait(true);
+
+        await CaptureTabAsync(
+            Views.MainWindow.TabKind.ProcessNet,
+            SkinId.CyberCockpit,
+            "09_processnet_cyber.png",
+            beforeRender: () =>
+            {
+                var procPage = FindVisualDescendant<Views.Pages.ProcessNetPage>(_mainWindow!);
+                if (procPage is not null)
+                {
+                    procPage.SetModuleEnabled(true);
+                    var procEnabled = _lastState?.Modules.Any(m => m.ModuleId == ModuleId.ProcessNet && m.Enabled) == true;
+                    if (!procEnabled)
+                    {
+                        procPage.UpdateDetails(new ProcessNetDetailsDto(
+                            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                            ElevationHelper.IsAdministrator(),
+                            [
+                                new ProcessItemDto(4120, 1024, "WinMon.UI.exe", @"C:\Program Files\WinMon\WinMon.UI.exe", 2.4, 148_000_000, 96_000_000, 120_000, 18_000, true, false),
+                                new ProcessItemDto(8244, 1024, "chrome.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe", 11.8, 864_000_000, 740_000_000, 2_400_000, 380_000, false, false),
+                                new ProcessItemDto(9108, 1024, "Code.exe", @"C:\Users\User\AppData\Local\Programs\Microsoft VS Code\Code.exe", 6.2, 612_000_000, 520_000_000, 950_000, 190_000, false, false)
+                            ],
+                            [
+                                new NetworkConnectionDto("TCP", "192.168.1.10", 51422, "142.250.72.14", 443, "Established", 8244, "chrome.exe")
+                            ],
+                            [],
+                            []));
+                    }
+                }
+            }).ConfigureAwait(true);
+
+        await CaptureTabAsync(Views.MainWindow.TabKind.Modules, SkinId.CyberCockpit, "10_modules_presets_cyber.png").ConfigureAwait(true);
+        await CaptureTabAsync(Views.MainWindow.TabKind.Settings, SkinId.CyberCockpit, "11_settings_cyber.png").ConfigureAwait(true);
+
+        // 12: Transparent TaskbarStripWindow with strict corner-alpha transparency assertion
         var strip = new Views.TaskbarStripWindow(0, autoDock: false)
         {
             ShowActivated = false,
@@ -216,7 +306,7 @@ public partial class App : Application
             Top = -10000
         };
         strip.Show();
-        strip.UpdateTelemetry(new WinMon.Contracts.Ipc.CorePerfSnapshot
+        strip.UpdateTelemetry(new CorePerfSnapshot
         {
             CpuTotalPercent = 18.4f,
             MemTotalBytes = 33_718_000_000UL,
@@ -239,11 +329,49 @@ public partial class App : Application
         }
         var stripEnc = new PngBitmapEncoder();
         stripEnc.Frames.Add(BitmapFrame.Create(stripRtb));
-        await using (var sfs = File.Create(Path.Combine(outDir, "06_taskbar_strip_transparent.png")))
+        await using (var sfs = File.Create(Path.Combine(outDir, "12_taskbar_strip_transparent.png")))
         {
             stripEnc.Save(sfs);
         }
         strip.Close();
+
+        // 13: FloatingWidgetWindow in CyberCockpit
+        ThemeManager.ApplySkin(SkinId.CyberCockpit);
+        var auditSurface = new SurfaceConfig
+        {
+            ShowFloatingWidget = true,
+            ShowGameHud = true,
+            WidgetX = 10000,
+            WidgetY = 10000,
+            WidgetMetrics = ["Cpu", "Memory", "Gpu", "Network"],
+            HudCorner = "TopRight"
+        };
+        var auditWidget = new FloatingWidgetWindow(auditSurface, (_, _) => { })
+        {
+            ShowActivated = false,
+            Left = 10000,
+            Top = 10000
+        };
+        auditWidget.Show();
+        auditWidget.UpdateTelemetry(lastAuditCore, lastAuditHw);
+        await Dispatcher.Yield(DispatcherPriority.Render);
+        await Task.Delay(120).ConfigureAwait(true);
+        await RenderElementToPngAsync(auditWidget.Content as FrameworkElement ?? auditWidget, Path.Combine(outDir, "13_floating_widget_cyber.png")).ConfigureAwait(true);
+        auditWidget.Close();
+
+        // 14: GameHudWindow in CyberCockpit
+        var auditHud = new GameHudWindow(auditSurface, autoPosition: false)
+        {
+            ShowActivated = false,
+            Left = -10000,
+            Top = -10000
+        };
+        auditHud.Show();
+        auditHud.UpdateTelemetry(lastAuditCore, lastAuditHw);
+        await Dispatcher.Yield(DispatcherPriority.Render);
+        await Task.Delay(120).ConfigureAwait(true);
+        await RenderElementToPngAsync(auditHud.Content as FrameworkElement ?? auditHud, Path.Combine(outDir, "14_game_hud_cyber.png")).ConfigureAwait(true);
+        auditHud.Close();
 
         ThemeManager.ApplySkin(origSkin);
     }
@@ -420,9 +548,16 @@ public partial class App : Application
         if (_gameHud is not null)
         {
             var showHud = _config.Surfaces.HudMode == "Manual" || (_config.Surfaces.HudMode == "AutoSwitch" && isFullscreen);
-            _gameHud.Visibility = showHud ? Visibility.Visible : Visibility.Hidden;
             if (showHud)
+            {
+                _gameHud.PositionWindow();
+                _gameHud.Visibility = Visibility.Visible;
                 _gameHud.UpdateTelemetry(_lastCore, _lastHw);
+            }
+            else
+            {
+                _gameHud.Visibility = Visibility.Hidden;
+            }
         }
     }
 

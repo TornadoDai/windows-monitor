@@ -25,7 +25,7 @@ public static class Program
             cts.Cancel();
         };
 
-        using var snapshotBus = new SharedSnapshotBus(create: true);
+        using var snapshotBus = new SharedSnapshotBus(create: true, readOnly: true);
         await using var manager = new ModuleManager();
         await manager.StartEnabledModulesAsync(cts.Token).ConfigureAwait(false);
 
@@ -209,6 +209,17 @@ public static class Program
                 {
                     var entries = WinMon.Contracts.Audit.AuditTrail.ReadRecent(200);
                     return IpcResponse.Ok(JsonSerializer.Serialize(new AuditLogListDto(entries), WinMonJsonContext.Default.AuditLogListDto));
+                }
+
+                case IpcCommands.ShowNotification:
+                {
+                    if (string.IsNullOrEmpty(req.PayloadJson))
+                        return IpcResponse.Fail("Missing payload");
+                    var body = JsonSerializer.Deserialize(req.PayloadJson, WinMonJsonContext.Default.ShowNotificationRequest);
+                    if (body is null)
+                        return IpcResponse.Fail("Invalid payload");
+                    trayHost?.ShowBalloon(body.Title, body.Message, body.Severity);
+                    return IpcResponse.Ok();
                 }
 
                 case IpcCommands.ShutdownAll:

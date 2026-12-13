@@ -11,5 +11,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\WinMon.Contracts\WinMon.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\WinMon.Workers.WebMirror\WinMon.Workers.WebMirror.csproj" />
   </ItemGroup>
 </Project>

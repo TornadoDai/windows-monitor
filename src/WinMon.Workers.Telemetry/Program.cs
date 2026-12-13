@@ -17,7 +17,7 @@ public static class Program
         using var cts = new CancellationTokenSource();
         SupervisorWatchdog.Start(cmdArgs.SupervisorPid, cts);
 
-        using var bus = new SharedSnapshotBus(create: true);
+        using var bus = new SharedSnapshotBus(create: false, readOnly: true);
         using var db = new TelemetryDatabase();
         using var influx = new InfluxPusher();
 

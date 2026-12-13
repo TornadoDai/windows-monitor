@@ -6,82 +6,134 @@
              SnapsToDevicePixels="True">
 
     <Grid>
-        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
-            <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="分级归档与时序库模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,14" />
-                <Button x:Name="BtnEnableModule" Content="启用分级归档模块" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableModule_Click" HorizontalAlignment="Center" />
+        <!-- Disabled Module State -->
+        <controls:ChamferedPanel x:Name="DisabledPanel" IsChamfered="{DynamicResource UseChamferedPanels}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="420">
+            <StackPanel HorizontalAlignment="Center" Margin="32,28">
+                <Border Width="48" Height="48" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" HorizontalAlignment="Center" Margin="0,0,0,14">
+                    <Path Width="22" Height="22" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.6" Data="{StaticResource IconDatabase}" />
+                </Border>
+                <TextBlock Text="分级归档与时序库模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                <TextBlock Text="支持 SQLite 分级聚合存储、长周期历史趋势回溯与 CSV / JSON 数据导出" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Center" Margin="0,0,0,18" />
+                <Button x:Name="BtnEnableModule" Style="{StaticResource PrimaryButtonStyle}" Padding="18,8" Click="BtnEnableModule_Click" HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushOnAccent}" StrokeThickness="1.6" Data="{StaticResource IconPlay}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                        <TextBlock Text="启用分级归档模块" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
             </StackPanel>
-        </Border>
+        </controls:ChamferedPanel>
 
+        <!-- Active Workspace -->
         <ScrollViewer x:Name="ActivePanel" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
             <StackPanel>
                 <!-- Filter & Export Bar -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
-                    <Grid>
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,0,12">
+                    <Grid Margin="16,12">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <ComboBox x:Name="CmbMetric" Width="170" Margin="0,0,10,0" SelectionChanged="Filter_Changed">
-                                <ComboBoxItem Content="cpu.total" IsSelected="True" />
-                                <ComboBoxItem Content="mem.used_percent" />
-                                <ComboBoxItem Content="gpu.3d_percent" />
-                                <ComboBoxItem Content="cpu.temp_c" />
-                                <ComboBoxItem Content="gpu.temp_c" />
-                                <ComboBoxItem Content="net.rx_bps" />
+                            <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconChart}" />
+                            </Border>
+                            <ComboBox x:Name="CmbMetric" Width="206" Margin="0,0,10,0" SelectionChanged="Filter_Changed">
+                                <ComboBoxItem Content="CPU 总占用 (cpu.total)" Tag="cpu.total" IsSelected="True" />
+                                <ComboBoxItem Content="内存占用 (mem.used_percent)" Tag="mem.used_percent" />
+                                <ComboBoxItem Content="GPU 负载 (gpu.3d_percent)" Tag="gpu.3d_percent" />
+                                <ComboBoxItem Content="CPU 温度 (cpu.temp_c)" Tag="cpu.temp_c" />
+                                <ComboBoxItem Content="GPU 温度 (gpu.temp_c)" Tag="gpu.temp_c" />
+                                <ComboBoxItem Content="网络下行 (net.rx_bps)" Tag="net.rx_bps" />
                             </ComboBox>
 
                             <Border Style="{StaticResource SegmentedTrackStyle}" Margin="0,0,10,0">
                                 <StackPanel Orientation="Horizontal">
-                                    <RadioButton x:Name="Seg1s" Content="1s" Tag="1s" Style="{StaticResource SegmentedRadioStyle}" IsChecked="True" Checked="Granularity_Checked" />
-                                    <RadioButton x:Name="Seg1m" Content="1m" Tag="1m" Style="{StaticResource SegmentedRadioStyle}" Checked="Granularity_Checked" />
-                                    <RadioButton x:Name="Seg1h" Content="1h" Tag="1h" Style="{StaticResource SegmentedRadioStyle}" Checked="Granularity_Checked" />
+                                    <RadioButton x:Name="Seg1s" Content="1s 精细" Tag="1s" Style="{StaticResource SegmentedRadioStyle}" Padding="10,4" IsChecked="True" Checked="Granularity_Checked" />
+                                    <RadioButton x:Name="Seg1m" Content="1m 聚合" Tag="1m" Style="{StaticResource SegmentedRadioStyle}" Padding="10,4" Checked="Granularity_Checked" />
+                                    <RadioButton x:Name="Seg1h" Content="1h 归档" Tag="1h" Style="{StaticResource SegmentedRadioStyle}" Padding="10,4" Checked="Granularity_Checked" />
                                 </StackPanel>
                             </Border>
 
-                            <Button Content="刷新" Style="{StaticResource ActionButtonStyle}" Margin="0,0,6,0" Click="BtnRefresh_Click" />
-                            <Button Content="立即聚合" Style="{StaticResource ActionButtonStyle}" Click="BtnRollup_Click" />
+                            <Button Style="{StaticResource IconButtonStyle}" Margin="0,0,6,0" ToolTip="刷新样本" Click="BtnRefresh_Click">
+                                <Path Width="12" Height="12" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Data="{StaticResource IconRefresh}" />
+                            </Button>
+                            <Button Style="{StaticResource ActionButtonStyle}" Click="BtnRollup_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconDatabase}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="立即聚合" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Button Content="导出 CSV" Style="{StaticResource ActionButtonStyle}" Margin="0,0,6,0" Click="BtnExportCsv_Click" />
-                            <Button Content="导出 JSON" Style="{StaticResource PrimaryButtonStyle}" Click="BtnExportJson_Click" />
+                            <Button Style="{StaticResource ActionButtonStyle}" Margin="0,0,6,0" Click="BtnExportCsv_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconDownload}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="导出 CSV" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource PrimaryButtonStyle}" Click="BtnExportJson_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushOnAccent}" StrokeThickness="1.5" Data="{StaticResource IconDownload}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="导出 JSON" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </Grid>
-                </Border>
+                </controls:ChamferedPanel>
 
                 <!-- Summary Stats -->
-                <UniformGrid Columns="3" Margin="0,0,0,14">
-                    <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,6,0">
-                        <StackPanel>
-                            <TextBlock Text="区间均值" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                            <TextBlock x:Name="TxtAvg" Text="--" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,0" />
+                <UniformGrid Columns="3" Margin="0,0,0,12">
+                    <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,6,0">
+                        <StackPanel Margin="16,12" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconActivity}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="区间均值" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                            </StackPanel>
+                            <TextBlock x:Name="TxtAvg" Text="--" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,4,0,2" />
+                            <TextBlock x:Name="TxtAvgSub" Text="采样周期均值" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
                         </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0">
-                        <StackPanel>
-                            <TextBlock Text="区间最小值" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                            <TextBlock x:Name="TxtMin" Text="--" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSuccess11}" Margin="0,6,0,0" />
+                    </controls:ChamferedPanel>
+
+                    <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="4,0,4,0">
+                        <StackPanel Margin="16,12" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconGauge}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="区间最小值" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                            </StackPanel>
+                            <TextBlock x:Name="TxtMin" Text="--" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSuccess11}" Margin="0,4,0,2" />
+                            <TextBlock Text="历史波谷读数" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
                         </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource FlatCardStyle}" Margin="6,0,0,0">
-                        <StackPanel>
-                            <TextBlock Text="区间最大值" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                            <TextBlock x:Name="TxtMax" Text="--" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushWarning11}" Margin="0,6,0,0" />
+                    </controls:ChamferedPanel>
+
+                    <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="6,0,0,0">
+                        <StackPanel Margin="16,12" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconBolt}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="区间最大值" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                            </StackPanel>
+                            <TextBlock x:Name="TxtMax" Text="--" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushWarning11}" Margin="0,4,0,2" />
+                            <TextBlock Text="历史峰值读数" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
                         </StackPanel>
-                    </Border>
+                    </controls:ChamferedPanel>
                 </UniformGrid>
 
                 <!-- Trend Chart -->
-                <Border Style="{StaticResource FlatCardStyle}">
-                    <StackPanel>
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}">
+                    <StackPanel Margin="16,14">
                         <Grid Margin="0,0,0,12">
-                            <TextBlock Text="历史趋势回溯" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                            <TextBlock x:Name="TxtStatusMsg" Text="" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconChart}" />
+                                </Border>
+                                <TextBlock Text="历史趋势回溯" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Border Style="{StaticResource BadgePillStyle}" HorizontalAlignment="Right">
+                                <TextBlock x:Name="TxtStatusMsg" Text="等待查询" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushAccent11}" />
+                            </Border>
                         </Grid>
 
                         <Border Style="{StaticResource InnerWellStyle}" Padding="10,10,10,8">
-                            <controls:SmoothAreaChart x:Name="HistoryChart" Height="224" AutoScaleY="True" />
+                            <controls:SmoothAreaChart x:Name="HistoryChart" Height="248" AutoScaleY="True" ShowSquareGrid="True" />
                         </Border>
                     </StackPanel>
-                </Border>
+                </controls:ChamferedPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

@@ -481,6 +481,11 @@ public sealed class ModuleManager : IAsyncDisposable
             entry.State = ModuleState.Disabled;
             entry.StatusMessage = "已停止";
         }
+
+        if (entry.Descriptor.Id == ModuleId.Hardware)
+        {
+            await TryStopHardwareDriverServiceAsync().ConfigureAwait(false);
+        }
     }
 
     private async Task HandleUnexpectedExitLockedAsync(ModuleEntry entry, CancellationToken ct)
@@ -517,6 +522,10 @@ public sealed class ModuleManager : IAsyncDisposable
             entry.PrivateMemoryBytes = 0;
             entry.CpuPercent = 0;
             entry.StatusMessage = "异常重启超限";
+            if (entry.Descriptor.Id == ModuleId.Hardware)
+            {
+                await TryStopHardwareDriverServiceAsync().ConfigureAwait(false);
+            }
             return;
         }
 
@@ -562,6 +571,55 @@ public sealed class ModuleManager : IAsyncDisposable
         catch
         {
             // Best effort emergency restore
+        }
+    }
+
+    private static async Task TryStopHardwareDriverServiceAsync()
+    {
+        try
+        {
+            using var proc = Process.Start(new ProcessStartInfo
+            {
+                FileName = "sc.exe",
+                Arguments = "stop R0WinMon_Workers_Hardware",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            });
+            if (proc is null)
+            {
+                return;
+            }
+
+            proc.OutputDataReceived += (_, _) => { };
+            proc.ErrorDataReceived += (_, _) => { };
+            proc.BeginOutputReadLine();
+            proc.BeginErrorReadLine();
+
+            using var timeoutCts = new CancellationTokenSource(1000);
+            try
+            {
+                await proc.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                try
+                {
+                    if (!proc.HasExited)
+                    {
+                        proc.Kill(entireProcessTree: true);
+                    }
+                }
+                catch
+                {
+                    // Best effort kill on timeout
+                }
+            }
+        }
+        catch
+        {
+            // Best effort: ignore if non-elevated or driver service is absent/already stopped
         }
     }
 

@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using WinMon.Contracts.Config;
+using WinMon.Contracts.Hardware;
 using WinMon.Contracts.Ipc;
 using WinMon.Contracts.Modules;
 
@@ -56,7 +57,31 @@ public sealed class SupervisorClient : IDisposable
         return false;
     }
 
-    private void EnsureBus() => _bus ??= new SharedSnapshotBus(create: true);
+    private void EnsureBus()
+    {
+        if (_bus is not null) return;
+        try
+        {
+            _bus = new SharedSnapshotBus(create: false, readOnly: true);
+        }
+        catch (FileNotFoundException)
+        {
+            try
+            {
+                // Supervisor may still be initializing the MMF; create section with ReadWrite max
+                // protection while keeping only a Read handle & Read view for this UI client.
+                _bus = new SharedSnapshotBus(create: true, readOnly: true);
+            }
+            catch
+            {
+                // Retry cleanly on next telemetry tick
+            }
+        }
+        catch
+        {
+            // Retry cleanly if MMF is temporarily unavailable
+        }
+    }
 
     public bool TryReadSnapshots(out CorePerfSnapshot core, out HardwareSnapshot hw)
     {
@@ -98,6 +123,9 @@ public sealed class SupervisorClient : IDisposable
 
     public Task<HardwareDetailsDto?> GetHardwareDetailsAsync(CancellationToken ct = default)
         => QueryAsync(IpcCommands.GetHardwareDetails, WinMonJsonContext.Default.HardwareDetailsDto, 1500, ct);
+
+    public Task<IpcResponse> ApplyFanConfigAsync(FanControlConfig config)
+        => SendRawAsync(IpcCommands.ApplyFanConfig, JsonSerializer.Serialize(config, WinMonJsonContext.Default.FanControlConfig), 1500);
 
     public Task<IpcResponse> SetFanProfileAsync(string profileName)
         => SendRawAsync(IpcCommands.SetFanProfile, JsonSerializer.Serialize(new SetFanProfileRequest(profileName), WinMonJsonContext.Default.SetFanProfileRequest), 1500);

@@ -1,25 +1,115 @@
 <UserControl x:Class="WinMon.UI.Views.Pages.SystemPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WinMon.UI.Controls"
              UseLayoutRounding="True"
              SnapsToDevicePixels="True">
 
-    <Grid>
-        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
-            <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="系统与外设状态模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,14" />
-                <Button x:Name="BtnEnableModule" Content="启用系统与外设模块" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableModule_Click" HorizontalAlignment="Center" />
-            </StackPanel>
-        </Border>
+    <UserControl.Resources>
+        <Style x:Key="ServiceStatePillStyle" TargetType="Border" BasedOn="{StaticResource BadgePillStyle}">
+            <Setter Property="Background" Value="{DynamicResource BrushStep3}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushStep6}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status}" Value="Running">
+                    <Setter Property="Background" Value="{DynamicResource BrushSuccess3}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushSuccess6}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
 
+        <Style x:Key="ServiceStateTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource BrushStep11}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status}" Value="Running">
+                    <Setter Property="Foreground" Value="{DynamicResource BrushSuccess11}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- Disabled Module State -->
+        <controls:ChamferedPanel x:Name="DisabledPanel" IsChamfered="{DynamicResource UseChamferedPanels}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="420">
+            <StackPanel HorizontalAlignment="Center" Margin="32,28">
+                <Border Width="48" Height="48" CornerRadius="{DynamicResource RadiusCard}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" HorizontalAlignment="Center" Margin="0,0,0,14">
+                    <Path Width="22" Height="22" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.6" Data="{StaticResource IconMonitor}" />
+                </Border>
+                <TextBlock Text="系统与外设状态模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,6" />
+                <TextBlock Text="管理电源计划、USB 与蓝牙外设、Windows 服务、开机启动项及系统错误事件" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Center" Margin="0,0,0,18" />
+                <Button x:Name="BtnEnableModule" Style="{StaticResource PrimaryButtonStyle}" Padding="18,8" Click="BtnEnableModule_Click" HorizontalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushOnAccent}" StrokeThickness="1.6" Data="{StaticResource IconPlay}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                        <TextBlock Text="启用系统与外设模块" FontSize="12" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </controls:ChamferedPanel>
+
+        <!-- Active Workspace -->
         <Grid x:Name="ActivePanel" Visibility="Collapsed">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
+            <!-- Top 4 KPI Summary Strip -->
+            <UniformGrid Grid.Row="0" Columns="4" Margin="0,0,0,12">
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,6,0">
+                    <Grid Margin="14,11">
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,54,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconBattery}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="电源状态" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                            </StackPanel>
+                            <TextBlock x:Name="TxtKpiPower" Text="AC" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" Margin="0,6,0,3" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="TxtKpiPlan" Text="默认计划" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <controls:RadialRingGauge x:Name="RingBattery" Width="48" Height="48" RingThickness="4.5" ShowTicks="True"
+                                                  TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushSuccess9}"
+                                                  CenterTextBrush="{DynamicResource BrushSuccess11}" CenterText="AC"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                </controls:ChamferedPanel>
+
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="4,0,4,0">
+                    <StackPanel Margin="14,11" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconUsb}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="外设设备" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                        </StackPanel>
+                        <TextBlock x:Name="TxtKpiPeripherals" Text="0" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,2,0,2" />
+                        <TextBlock Text="USB 与蓝牙连接" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                    </StackPanel>
+                </controls:ChamferedPanel>
+
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="4,0,4,0">
+                    <StackPanel Margin="14,11" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconServer}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="系统服务" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                        </StackPanel>
+                        <TextBlock x:Name="TxtKpiServices" Text="0" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSecondary11}" Margin="0,2,0,2" />
+                        <TextBlock x:Name="TxtKpiServicesSub" Text="运行中 0 项" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                    </StackPanel>
+                </controls:ChamferedPanel>
+
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="6,0,0,0">
+                    <StackPanel Margin="14,11" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushDanger11}" StrokeThickness="1.5" Data="{StaticResource IconAlertTriangle}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="系统错误日志" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                        </StackPanel>
+                        <TextBlock x:Name="TxtKpiErrors" Text="0" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushWarning11}" Margin="0,2,0,2" />
+                        <TextBlock x:Name="TxtKpiStartupSub" Text="启动项 0 项" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                    </StackPanel>
+                </controls:ChamferedPanel>
+            </UniformGrid>
+
             <!-- Segmented Control -->
-            <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid Grid.Row="1" Margin="0,0,0,12">
                 <Border Style="{StaticResource SegmentedTrackStyle}" HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="SegPower" Content="电源与外设" Style="{StaticResource SegmentedRadioStyle}" IsChecked="True" Checked="Seg_Checked" />
@@ -29,20 +119,30 @@
                     </StackPanel>
                 </Border>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <TextBlock x:Name="TxtSysMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Border x:Name="StatusBanner" Style="{StaticResource BadgePillStyle}" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" Margin="0,0,10,0" Visibility="Collapsed">
+                        <TextBlock x:Name="TxtSysMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" />
+                    </Border>
                     <TextBox x:Name="TxtSvcFilter" Width="210" FontSize="12" Tag="搜索系统服务" Visibility="Collapsed" TextChanged="TxtSvcFilter_TextChanged" />
                 </StackPanel>
             </Grid>
 
             <!-- Tab 1: Power & Peripherals -->
-            <ScrollViewer x:Name="ViewPower" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+            <ScrollViewer x:Name="ViewPower" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                 <StackPanel>
-                    <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
-                        <StackPanel>
+                    <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,0,12">
+                        <StackPanel Margin="16,14">
                             <Grid Margin="0,0,0,12">
-                                <TextBlock Text="电源与电池计划" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                                <TextBlock x:Name="TxtBatterySummary" Text="交流供电" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                        <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconBattery}" />
+                                    </Border>
+                                    <TextBlock Text="电源与电池计划" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Border Style="{StaticResource BadgePillStyle}" HorizontalAlignment="Right">
+                                    <TextBlock x:Name="TxtBatterySummary" Text="交流供电" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                </Border>
                             </Grid>
+
                             <ItemsControl x:Name="PowerPlansList">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -51,50 +151,65 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Content="{Binding Name}" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,6"
+                                        <Button Content="{Binding Name}" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,6" Padding="12,8"
                                                 IsEnabled="{Binding CanSwitch}" Tag="{Binding Guid}" Click="BtnSwitchPlan_Click" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-                    </Border>
+                    </controls:ChamferedPanel>
 
-                    <Border Style="{StaticResource FlatCardStyle}">
-                        <StackPanel>
-                            <TextBlock Text="USB 与蓝牙外设" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
-                            <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                    <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}">
+                        <StackPanel Margin="16,14">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconUsb}" />
+                                </Border>
+                                <TextBlock Text="USB 与蓝牙外设" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <Border Style="{StaticResource TableHeaderBorderStyle}">
                                 <Grid>
                                     <TextBlock Text="设备名称" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
                                     <TextBlock Text="类别" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
                                 </Grid>
                             </Border>
+
                             <ItemsControl x:Name="PeripheralsList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
+                                        <Border Style="{StaticResource HoverRowBorderStyle}">
                                             <Grid>
-                                                <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource BrushStep12}" Margin="0,0,100,0" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Category}" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource BrushStep12}" Margin="0,0,110,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <Border Style="{StaticResource BadgePillStyle}" HorizontalAlignment="Right">
+                                                    <TextBlock Text="{Binding Category}" FontSize="12" Foreground="{DynamicResource BrushAccent11}" />
+                                                </Border>
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
-                    </Border>
+                    </controls:ChamferedPanel>
                 </StackPanel>
             </ScrollViewer>
 
             <!-- Tab 2: Windows Services -->
-            <ScrollViewer x:Name="ViewServices" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
-                <Border Style="{StaticResource FlatCardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="Windows 系统服务" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
-                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+            <ScrollViewer x:Name="ViewServices" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}">
+                    <StackPanel Margin="16,14">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushSecondary3}" BorderBrush="{DynamicResource BrushSecondary6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconServer}" />
+                            </Border>
+                            <TextBlock Text="Windows 系统服务" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <Border Style="{StaticResource TableHeaderBorderStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="2*" />
-                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="108" />
                                     <ColumnDefinition Width="140" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="服务名称" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
@@ -102,25 +217,28 @@
                                 <TextBlock Grid.Column="2" Text="操作" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
                             </Grid>
                         </Border>
+
                         <ItemsControl x:Name="ServicesList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
+                                    <Border Style="{StaticResource HoverRowBorderStyle}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="2*" />
-                                                <ColumnDefinition Width="100" />
+                                                <ColumnDefinition Width="108" />
                                                 <ColumnDefinition Width="140" />
                                             </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0">
-                                                <TextBlock Text="{Binding DisplayName}" FontSize="14" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding ServiceName}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
+                                            <Border Grid.Column="1" Style="{StaticResource ServiceStatePillStyle}" HorizontalAlignment="Left">
+                                                <TextBlock Text="{Binding Status}" Style="{StaticResource ServiceStateTextStyle}" />
+                                            </Border>
                                             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                <Button Content="启动" Style="{StaticResource ActionButtonStyle}" Padding="10,4" Margin="0,0,6,0"
+                                                <Button Content="启动" Style="{StaticResource SuccessButtonStyle}" Padding="10,4" Margin="0,0,6,0"
                                                         Tag="{Binding ServiceName}" Click="BtnServiceStart_Click" />
-                                                <Button Content="停止" Style="{StaticResource ActionButtonStyle}" Padding="10,4"
+                                                <Button Content="停止" Style="{StaticResource DangerButtonStyle}" Padding="10,4"
                                                         IsEnabled="{Binding CanStop}" Tag="{Binding ServiceName}" Click="BtnServiceStop_Click" />
                                             </StackPanel>
                                         </Grid>
@@ -129,18 +247,24 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </Border>
+                </controls:ChamferedPanel>
             </ScrollViewer>
 
             <!-- Tab 3: Startup Items -->
-            <ScrollViewer x:Name="ViewStartup" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
-                <Border Style="{StaticResource FlatCardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="开机启动项" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
+            <ScrollViewer x:Name="ViewStartup" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}">
+                    <StackPanel Margin="16,14">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconRocket}" />
+                            </Border>
+                            <TextBlock Text="开机启动项" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        </StackPanel>
+
                         <ItemsControl x:Name="StartupList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,10">
+                                    <Border Style="{StaticResource HoverRowBorderStyle}" Padding="10,10">
                                         <Grid>
                                             <StackPanel Margin="0,0,60,0">
                                                 <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" />
@@ -154,31 +278,44 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </Border>
+                </controls:ChamferedPanel>
             </ScrollViewer>
 
             <!-- Tab 4: Event Log Errors -->
-            <ScrollViewer x:Name="ViewEvents" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
-                <Border Style="{StaticResource FlatCardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="近期系统错误事件" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+            <ScrollViewer x:Name="ViewEvents" Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}">
+                    <StackPanel Margin="16,14">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushDanger3}" BorderBrush="{DynamicResource BrushDanger6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushDanger11}" StrokeThickness="1.5" Data="{StaticResource IconAlertTriangle}" />
+                            </Border>
+                            <TextBlock Text="近期系统错误事件" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <TextBlock x:Name="TxtEmptyErrors" Text="近期无系统错误事件" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Center" Margin="0,24" Visibility="Collapsed" />
+
                         <ItemsControl x:Name="EventsList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
+                                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8" Padding="12,10">
                                         <StackPanel>
                                             <Grid>
-                                                <TextBlock Text="{Binding Header}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushDanger11}" />
-                                                <TextBlock Text="{Binding TimeText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Border Background="{DynamicResource BrushDanger3}" BorderBrush="{DynamicResource BrushDanger6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="6,1" Margin="0,0,8,0">
+                                                        <TextBlock Text="ERROR" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushDanger11}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Header}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding TimeText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                             </Grid>
-                                            <TextBlock Text="{Binding Message}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                                            <TextBlock Text="{Binding Message}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
-                </Border>
+                </controls:ChamferedPanel>
             </ScrollViewer>
         </Grid>
     </Grid>

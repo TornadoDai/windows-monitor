@@ -14,6 +14,11 @@ public static class Program
         var sampleIntervalMs = cmdArgs.SampleIntervalMs;
 
         using var cts = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) =>
+        {
+            e.Cancel = true;
+            try { cts.Cancel(); } catch (ObjectDisposedException) { }
+        };
         SupervisorWatchdog.Start(cmdArgs.SupervisorPid, cts);
 
         using var snapshotBus = new SharedSnapshotBus(create: true);
@@ -55,7 +60,7 @@ public static class Program
             }
         }, CancellationToken.None);
 
-        var pipeTask = PipeServerRunner.RunAsync(cmdArgs.PipeName, (req, _) =>
+        var pipeTask = PipeServerRunner.RunAsync(cmdArgs.PipeName, (req, ct) =>
         {
             switch (req.Command)
             {
@@ -127,7 +132,11 @@ public static class Program
                 }
 
                 case IpcCommands.Shutdown:
-                    cts.Cancel();
+                    _ = Task.Run(async () =>
+                    {
+                        await Task.Delay(25).ConfigureAwait(false);
+                        try { cts.Cancel(); } catch (ObjectDisposedException) { }
+                    }, CancellationToken.None);
                     return Task.FromResult(IpcResponse.Ok());
 
                 default:
@@ -135,7 +144,14 @@ public static class Program
             }
         }, cts.Token);
 
-        await Task.WhenAll(sampleTask, pipeTask).ConfigureAwait(false);
+        try
+        {
+            await Task.WhenAll(sampleTask, pipeTask).ConfigureAwait(false);
+        }
+        finally
+        {
+            collector.Dispose();
+        }
         return 0;
     }
 }

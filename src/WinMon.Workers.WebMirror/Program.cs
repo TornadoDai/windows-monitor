@@ -1,5 +1,4 @@
 using System.Net;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using WinMon.Contracts.Config;
@@ -11,47 +10,28 @@ namespace WinMon.Workers.WebMirror;
 
 public static class Program
 {
+    private static readonly byte[] AuthRevokedSseBytes =
+        Encoding.UTF8.GetBytes("event: auth_revoked\ndata: {\"reason\":\"token_rotated\"}\n\n");
+
     private static int _activeClients;
 
     public static async Task<int> Main(string[] args)
     {
         var desc = ModuleCatalog.Get(ModuleId.WebMirror);
         var cmdArgs = WorkerCommandArgs.Parse(args, desc.PipeName, desc.DefaultSampleMs);
-        var cfg = ConfigStore.LoadOrCreate();
+
+        var configCache = new ConfigCache();
+        var rateLimiter = new AuthRateLimiter();
+        var cfg = configCache.GetCurrent();
         var webCfg = cfg.WebMirror;
 
         using var cts = new CancellationTokenSource();
         SupervisorWatchdog.Start(cmdArgs.SupervisorPid, cts);
 
-        using var bus = new SharedSnapshotBus(create: true);
-        var listener = new HttpListener();
-        var host = string.IsNullOrWhiteSpace(webCfg.BindAddress) || webCfg.BindAddress == "0.0.0.0" ? "+" : webCfg.BindAddress;
-        var listenUrl = $"http://{host}:{webCfg.Port}/";
+        using var bus = new SharedSnapshotBus(create: true, readOnly: true);
+        var (listener, listenUrl, listening) = StartHttpListener(webCfg);
 
-        var listening = false;
-        try
-        {
-            listener.Prefixes.Add(listenUrl);
-            listener.Start();
-            listening = true;
-        }
-        catch
-        {
-            try
-            {
-                listener.Prefixes.Clear();
-                listenUrl = $"http://127.0.0.1:{webCfg.Port}/";
-                listener.Prefixes.Add(listenUrl);
-                listener.Start();
-                listening = true;
-            }
-            catch
-            {
-                listening = false;
-            }
-        }
-
-        var httpTask = listening
+        var httpTask = listening && listener is not null
             ? Task.Run(async () =>
             {
                 while (!cts.IsCancellationRequested && listener.IsListening)
@@ -59,7 +39,7 @@ public static class Program
                     try
                     {
                         var ctx = await listener.GetContextAsync().WaitAsync(cts.Token).ConfigureAwait(false);
-                        _ = HandleHttpAsync(ctx, bus, cts.Token);
+                        _ = HandleHttpAsync(ctx, bus, configCache, rateLimiter, cts.Token);
                     }
                     catch (OperationCanceledException)
                     {
@@ -75,16 +55,18 @@ public static class Program
 
         var trimTask = Task.Run(async () =>
         {
-            await Task.Delay(3000, cts.Token).ConfigureAwait(false);
-            MemoryTrimHelper.TrimCurrentProcessWorkingSet();
-            while (!cts.IsCancellationRequested)
+            try
             {
-                try
+                await Task.Delay(3000, cts.Token).ConfigureAwait(false);
+                MemoryTrimHelper.TrimCurrentProcessWorkingSet();
+                while (!cts.IsCancellationRequested)
                 {
                     await Task.Delay(30000, cts.Token).ConfigureAwait(false);
                     MemoryTrimHelper.TrimCurrentProcessWorkingSet();
                 }
-                catch (OperationCanceledException) { break; }
+            }
+            catch (OperationCanceledException)
+            {
             }
         }, CancellationToken.None);
 
@@ -95,9 +77,13 @@ public static class Program
                 case IpcCommands.Ping:
                     return Task.FromResult(IpcResponse.Ok(listening ? "WebMirror" : "DEGRADED:HTTP 监听绑定失败"));
 
+                case IpcCommands.ReloadConfig:
+                    configCache.ForceReload();
+                    return Task.FromResult(IpcResponse.Ok());
+
                 case IpcCommands.GetWebMirrorStatus:
                 {
-                    var currentCfg = ConfigStore.LoadOrCreate().WebMirror;
+                    var currentCfg = configCache.GetCurrent().WebMirror;
                     var status = new WebMirrorStatusDto(
                         listening,
                         listenUrl,
@@ -116,95 +102,205 @@ public static class Program
         }, cts.Token);
 
         await Task.WhenAll(httpTask, trimTask, pipeTask).ConfigureAwait(false);
-        try { listener.Stop(); } catch { }
-        try { listener.Close(); } catch { }
+
+        if (listener is not null)
+        {
+            try { listener.Stop(); } catch { }
+            try { listener.Close(); } catch { }
+        }
+
         return 0;
     }
 
-    private static async Task HandleHttpAsync(HttpListenerContext ctx, SharedSnapshotBus bus, CancellationToken ct)
+    private static (HttpListener? Listener, string ListenUrl, bool Listening) StartHttpListener(WebMirrorConfig webCfg)
+    {
+        var safePort = webCfg.Port is > 0 and <= 65535 ? webCfg.Port : WebMirrorSecurity.DefaultPort;
+        var primaryUrl = WebMirrorSecurity.BuildListenPrefix(webCfg.BindAddress, safePort);
+        var fallbackUrl = $"http://{WebMirrorSecurity.DefaultBindAddress}:{safePort}/";
+
+        var primary = TryStartListener(primaryUrl);
+        if (primary is not null)
+        {
+            return (primary, primaryUrl, true);
+        }
+
+        if (!string.Equals(primaryUrl, fallbackUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            var fallback = TryStartListener(fallbackUrl);
+            if (fallback is not null)
+            {
+                return (fallback, fallbackUrl, true);
+            }
+        }
+
+        return (null, fallbackUrl, false);
+    }
+
+    private static HttpListener? TryStartListener(string prefix)
+    {
+        var listener = new HttpListener();
+        try
+        {
+            listener.Prefixes.Add(prefix);
+            listener.Start();
+            return listener;
+        }
+        catch (HttpListenerException)
+        {
+            try { listener.Close(); } catch { }
+            return null;
+        }
+        catch
+        {
+            try { listener.Close(); } catch { }
+            return null;
+        }
+    }
+
+    private static async Task HandleHttpAsync(
+        HttpListenerContext ctx,
+        SharedSnapshotBus bus,
+        ConfigCache configCache,
+        AuthRateLimiter rateLimiter,
+        CancellationToken ct)
     {
         try
         {
             var req = ctx.Request;
             var resp = ctx.Response;
-
-            // SEC-05: Strictly read-only — reject all non-GET/HEAD requests
-            if (!string.Equals(req.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(req.HttpMethod, "HEAD", StringComparison.OrdinalIgnoreCase))
-            {
-                resp.StatusCode = 405;
-                resp.Close();
-                return;
-            }
-
             var path = req.Url?.AbsolutePath ?? "/";
+            var method = string.IsNullOrEmpty(req.HttpMethod) ? "GET" : req.HttpMethod;
+            var clientIp = WebMirrorSecurity.NormalizeClientIp(req.RemoteEndPoint?.Address);
+            var isApi = path.StartsWith("/api/", StringComparison.Ordinal);
+
+            WebMirrorSecurity.ApplySecurityHeaders(resp, isApiResponse: isApi);
+
             if (path == "/")
             {
-                var html = Encoding.UTF8.GetBytes(DashboardHtml);
+                if (!IsGetOrHead(method))
+                {
+                    await WriteMethodNotAllowedAsync(resp, "GET, HEAD", ct).ConfigureAwait(false);
+                    return;
+                }
+
                 resp.StatusCode = 200;
                 resp.ContentType = "text/html; charset=utf-8";
-                resp.ContentLength64 = html.Length;
-                await resp.OutputStream.WriteAsync(html, ct).ConfigureAwait(false);
+                resp.ContentLength64 = DashboardHtml.Utf8Bytes.Length;
+                if (!string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase))
+                {
+                    await resp.OutputStream.WriteAsync(DashboardHtml.Utf8Bytes, ct).ConfigureAwait(false);
+                }
                 resp.Close();
                 return;
             }
 
-            var cfg = ConfigStore.LoadOrCreate();
-            if (!IsAuthorized(req, cfg.WebMirror.AccessToken))
+            if (path == "/api/auth")
             {
-                resp.StatusCode = 401;
-                var unauth = Encoding.UTF8.GetBytes("{\"error\":\"Unauthorized\"}");
-                resp.ContentType = "application/json; charset=utf-8";
-                resp.ContentLength64 = unauth.Length;
-                await resp.OutputStream.WriteAsync(unauth, ct).ConfigureAwait(false);
-                resp.Close();
+                if (!string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase))
+                {
+                    await WriteMethodNotAllowedAsync(resp, "POST", ct).ConfigureAwait(false);
+                    return;
+                }
+
+                await HandleAuthAsync(req, resp, clientIp, configCache, rateLimiter, ct).ConfigureAwait(false);
+                return;
+            }
+
+            if (path == "/api/logout")
+            {
+                if (!string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase))
+                {
+                    await WriteMethodNotAllowedAsync(resp, "POST", ct).ConfigureAwait(false);
+                    return;
+                }
+
+                resp.AppendHeader("Set-Cookie", WebMirrorSecurity.BuildClearSessionSetCookieHeader());
+                await WriteJsonAsync(
+                    resp,
+                    200,
+                    JsonSerializer.SerializeToUtf8Bytes(new AuthResultDto(false), WebMirrorJsonContext.Default.AuthResultDto),
+                    sendBody: true,
+                    ct).ConfigureAwait(false);
                 return;
             }
 
             if (path == "/api/snapshot")
             {
-                var json = BuildSnapshotJson(bus, cfg.Skin);
-                var bytes = Encoding.UTF8.GetBytes(json);
-                resp.StatusCode = 200;
-                resp.ContentType = "application/json; charset=utf-8";
-                resp.ContentLength64 = bytes.Length;
-                await resp.OutputStream.WriteAsync(bytes, ct).ConfigureAwait(false);
-                resp.Close();
+                if (!IsGetOrHead(method))
+                {
+                    await WriteMethodNotAllowedAsync(resp, "GET, HEAD", ct).ConfigureAwait(false);
+                    return;
+                }
+
+                if (rateLimiter.IsBlocked(clientIp, out var retryAfter))
+                {
+                    await WriteRateLimitedAsync(resp, retryAfter, "Too many failed authentication attempts", ct).ConfigureAwait(false);
+                    return;
+                }
+
+                var credential = WebMirrorSecurity.ExtractCredential(req);
+                var cfg = configCache.GetCurrent();
+                if (!WebMirrorSecurity.IsCredentialValid(credential, cfg.WebMirror.AccessToken))
+                {
+                    if (credential.HasAnyCredential)
+                    {
+                        rateLimiter.RecordFailure(clientIp, out _);
+                    }
+
+                    await WriteErrorAsync(resp, 401, "Unauthorized", ct).ConfigureAwait(false);
+                    return;
+                }
+
+                rateLimiter.RecordSuccess(clientIp);
+                var payloadBytes = BuildSnapshotUtf8Bytes(bus, cfg.Skin, Volatile.Read(ref _activeClients));
+                await WriteJsonAsync(
+                    resp,
+                    200,
+                    payloadBytes,
+                    sendBody: !string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase),
+                    ct).ConfigureAwait(false);
                 return;
             }
 
             if (path == "/api/stream")
             {
-                resp.StatusCode = 200;
-                resp.ContentType = "text/event-stream; charset=utf-8";
-                resp.Headers.Add("Cache-Control", "no-cache");
-                Interlocked.Increment(ref _activeClients);
-                try
+                if (!string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase))
                 {
-                    while (!ct.IsCancellationRequested)
+                    await WriteMethodNotAllowedAsync(resp, "GET", ct).ConfigureAwait(false);
+                    return;
+                }
+
+                if (rateLimiter.IsBlocked(clientIp, out var retryAfter))
+                {
+                    await WriteRateLimitedAsync(resp, retryAfter, "Too many failed authentication attempts", ct).ConfigureAwait(false);
+                    return;
+                }
+
+                var credential = WebMirrorSecurity.ExtractCredential(req);
+                var cfg = configCache.GetCurrent();
+                if (!WebMirrorSecurity.IsCredentialValid(credential, cfg.WebMirror.AccessToken))
+                {
+                    if (credential.HasAnyCredential)
                     {
-                        var liveCfg = ConfigStore.LoadOrCreate();
-                        var line = $"data: {BuildSnapshotJson(bus, liveCfg.Skin)}\n\n";
-                        var bytes = Encoding.UTF8.GetBytes(line);
-                        await resp.OutputStream.WriteAsync(bytes, ct).ConfigureAwait(false);
-                        await resp.OutputStream.FlushAsync(ct).ConfigureAwait(false);
-                        await Task.Delay(1000, ct).ConfigureAwait(false);
+                        rateLimiter.RecordFailure(clientIp, out _);
                     }
+
+                    await WriteErrorAsync(resp, 401, "Unauthorized", ct).ConfigureAwait(false);
+                    return;
                 }
-                catch
-                {
-                    // Client disconnected
-                }
-                finally
-                {
-                    Interlocked.Decrement(ref _activeClients);
-                    try { resp.Close(); } catch { }
-                }
+
+                rateLimiter.RecordSuccess(clientIp);
+                await HandleSseStreamAsync(resp, credential, bus, configCache, ct).ConfigureAwait(false);
                 return;
             }
 
-            resp.StatusCode = 404;
-            resp.Close();
+            if (!IsGetOrHead(method) && !string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase))
+            {
+                await WriteMethodNotAllowedAsync(resp, "GET, HEAD, POST", ct).ConfigureAwait(false);
+                return;
+            }
+
+            await WriteErrorAsync(resp, 404, "Not Found", ct).ConfigureAwait(false);
         }
         catch
         {
@@ -212,146 +308,298 @@ public static class Program
         }
     }
 
-    private static bool IsAuthorized(HttpListenerRequest req, string expectedToken)
+    private static async Task HandleAuthAsync(
+        HttpListenerRequest req,
+        HttpListenerResponse resp,
+        string clientIp,
+        ConfigCache configCache,
+        AuthRateLimiter rateLimiter,
+        CancellationToken ct)
     {
-        if (string.IsNullOrEmpty(expectedToken)) return false;
-
-        string? provided = null;
-        var auth = req.Headers["Authorization"];
-        if (!string.IsNullOrEmpty(auth) && auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        if (rateLimiter.IsBlocked(clientIp, out var retryAfter))
         {
-            provided = auth["Bearer ".Length..].Trim();
+            await WriteRateLimitedAsync(resp, retryAfter, "Too many failed authentication attempts", ct).ConfigureAwait(false);
+            return;
         }
-        provided ??= req.Headers["X-WinMon-Token"];
-        provided ??= req.QueryString["token"];
-        if (string.IsNullOrEmpty(provided))
-        {
-            provided = req.Cookies["winmon_token"]?.Value;
-        }
-        if (string.IsNullOrEmpty(provided)) return false;
 
-        var a = Encoding.UTF8.GetBytes(provided);
-        var b = Encoding.UTF8.GetBytes(expectedToken);
-        return a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
+        // Accept Authorization: Bearer <token> or JSON body {"token":"..."} — NEVER URL query params.
+        var providedToken = WebMirrorSecurity.ExtractBearerToken(req.Headers["Authorization"]);
+        if (string.IsNullOrEmpty(providedToken))
+        {
+            var bodyResult = await ReadAuthTokenFromBodyAsync(req, ct).ConfigureAwait(false);
+            if (bodyResult.PayloadTooLarge)
+            {
+                await WriteErrorAsync(resp, 413, "Payload too large", ct).ConfigureAwait(false);
+                return;
+            }
+
+            if (bodyResult.InvalidJson)
+            {
+                rateLimiter.RecordFailure(clientIp, out _);
+                await WriteErrorAsync(resp, 400, "Invalid JSON payload", ct).ConfigureAwait(false);
+                return;
+            }
+
+            providedToken = bodyResult.Token?.Trim();
+        }
+
+        var activeToken = configCache.GetCurrent().WebMirror.AccessToken;
+        if (!WebMirrorSecurity.ValidateAccessToken(providedToken, activeToken))
+        {
+            rateLimiter.RecordFailure(clientIp, out _);
+            await WriteErrorAsync(resp, 401, "Invalid access token", ct).ConfigureAwait(false);
+            return;
+        }
+
+        rateLimiter.RecordSuccess(clientIp);
+        var sessionCookie = WebMirrorSecurity.CreateSessionCookieValue(activeToken);
+        resp.AppendHeader("Set-Cookie", WebMirrorSecurity.BuildSessionSetCookieHeader(sessionCookie));
+        await WriteJsonAsync(
+            resp,
+            200,
+            JsonSerializer.SerializeToUtf8Bytes(new AuthResultDto(true), WebMirrorJsonContext.Default.AuthResultDto),
+            sendBody: true,
+            ct).ConfigureAwait(false);
     }
 
-    private static string BuildSnapshotJson(SharedSnapshotBus bus, SkinId skin)
+    private static async Task HandleSseStreamAsync(
+        HttpListenerResponse resp,
+        AuthCredential credential,
+        SharedSnapshotBus bus,
+        ConfigCache configCache,
+        CancellationToken ct)
+    {
+        if (!WebMirrorSecurity.TryAcquireSseSlot(ref _activeClients))
+        {
+            await WriteRateLimitedAsync(resp, 5, "Too many concurrent SSE clients", ct).ConfigureAwait(false);
+            return;
+        }
+
+        try
+        {
+            resp.StatusCode = 200;
+            resp.ContentType = "text/event-stream; charset=utf-8";
+            resp.SendChunked = true;
+            resp.Headers["Cache-Control"] = "no-store";
+            resp.Headers["X-Accel-Buffering"] = "no";
+
+            while (!ct.IsCancellationRequested)
+            {
+                var liveCfg = configCache.GetCurrent();
+
+                // Re-validate credential against the CURRENT active AccessToken on every tick.
+                if (!WebMirrorSecurity.IsCredentialValid(credential, liveCfg.WebMirror.AccessToken))
+                {
+                    await resp.OutputStream.WriteAsync(AuthRevokedSseBytes, ct).ConfigureAwait(false);
+                    await resp.OutputStream.FlushAsync(ct).ConfigureAwait(false);
+                    break;
+                }
+
+                var json = BuildSnapshotJson(bus, liveCfg.Skin, Volatile.Read(ref _activeClients));
+                var frameBytes = Encoding.UTF8.GetBytes($"data: {json}\n\n");
+                await resp.OutputStream.WriteAsync(frameBytes, ct).ConfigureAwait(false);
+                await resp.OutputStream.FlushAsync(ct).ConfigureAwait(false);
+
+                await Task.Delay(1000, ct).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            // Client disconnected or server shutting down
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _activeClients);
+            try { resp.Close(); } catch { }
+        }
+    }
+
+    private static async Task<(string? Token, bool InvalidJson, bool PayloadTooLarge)> ReadAuthTokenFromBodyAsync(
+        HttpListenerRequest req,
+        CancellationToken ct)
+    {
+        if (req.ContentLength64 > WebMirrorSecurity.MaxAuthBodyBytes)
+        {
+            return (null, false, true);
+        }
+
+        if (!req.HasEntityBody)
+        {
+            return (null, false, false);
+        }
+
+        var buffer = new byte[WebMirrorSecurity.MaxAuthBodyBytes + 1];
+        var totalRead = 0;
+
+        while (totalRead < buffer.Length)
+        {
+            var read = await req.InputStream
+                .ReadAsync(buffer.AsMemory(totalRead, buffer.Length - totalRead), ct)
+                .ConfigureAwait(false);
+            if (read == 0)
+            {
+                break;
+            }
+
+            totalRead += read;
+            if (totalRead > WebMirrorSecurity.MaxAuthBodyBytes)
+            {
+                return (null, false, true);
+            }
+        }
+
+        if (totalRead == 0)
+        {
+            return (null, false, false);
+        }
+
+        try
+        {
+            var parsed = JsonSerializer.Deserialize((ReadOnlySpan<byte>)buffer.AsSpan(0, totalRead), WebMirrorJsonContext.Default.AuthRequest);
+            return (parsed?.Token, false, false);
+        }
+        catch (JsonException)
+        {
+            return (null, true, false);
+        }
+    }
+
+    internal static unsafe WebMirrorSnapshotDto BuildSnapshotDto(
+        CorePerfSnapshot core,
+        HardwareSnapshot hw,
+        SkinId skin,
+        int activeClients)
+    {
+        const double bytesPerGiB = 1073741824.0;
+
+        var coreCount = Math.Clamp(core.CoreCount, 0, IpcConstants.CorePerfMaxCores);
+        var cores = new double[coreCount];
+        for (var i = 0; i < coreCount; i++)
+        {
+            cores[i] = SafePercent(core.CoreLoads[i]);
+        }
+
+        var memPct = core.MemTotalBytes > 0
+            ? SafePercent(core.MemUsedBytes * 100.0 / core.MemTotalBytes)
+            : 0.0;
+        var vramPct = core.GpuVramTotalBytes > 0
+            ? SafePercent(core.GpuVramUsedBytes * 100.0 / core.GpuVramTotalBytes)
+            : 0.0;
+
+        var skinName = skin switch
+        {
+            SkinId.CyberCockpit => "CyberCockpit",
+            SkinId.PrecisionLight => "PrecisionLight",
+            _ => "PrecisionDark"
+        };
+
+        return new WebMirrorSnapshotDto(
+            Skin: skinName,
+            Host: Environment.MachineName,
+            Ts: DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            UptimeSec: Math.Max(0, Environment.TickCount64 / 1000),
+            Cpu: SafePercent(core.CpuTotalPercent),
+            CpuUser: SafePercent(core.CpuUserPercent),
+            CpuKernel: SafePercent(core.CpuKernelPercent),
+            Freq: SafeNumber(core.CpuFrequencyMhz, 0),
+            CoreCount: coreCount,
+            Cores: cores,
+            MemPct: memPct,
+            MemUsedGb: SafeNumber(core.MemUsedBytes / bytesPerGiB, 1),
+            MemTotalGb: SafeNumber(core.MemTotalBytes / bytesPerGiB, 1),
+            MemAvailGb: SafeNumber(core.MemAvailableBytes / bytesPerGiB, 1),
+            MemCommitGb: SafeNumber(core.MemCommitBytes / bytesPerGiB, 1),
+            Gpu: SafePercent(core.Gpu3DPercent),
+            VramUsedGb: SafeNumber(core.GpuVramUsedBytes / bytesPerGiB, 2),
+            VramTotalGb: SafeNumber(core.GpuVramTotalBytes / bytesPerGiB, 2),
+            VramPct: vramPct,
+            DiskReadBps: core.DiskReadBytesPerSec,
+            DiskWriteBps: core.DiskWriteBytesPerSec,
+            DiskActive: SafePercent(core.DiskActivePercent),
+            RxBps: core.NetRxBytesPerSec,
+            TxBps: core.NetTxBytesPerSec,
+            RxTotalGb: SafeNumber(core.NetTotalRxBytes / bytesPerGiB, 2),
+            TxTotalGb: SafeNumber(core.NetTotalTxBytes / bytesPerGiB, 2),
+            CpuTemp: SafeNumber(hw.CpuPackageTempC, 1),
+            GpuTemp: SafeNumber(hw.GpuCoreTempC, 1),
+            GpuHotspot: SafeNumber(hw.GpuHotspotTempC, 1),
+            MoboTemp: SafeNumber(hw.MotherboardTempC, 1),
+            StorageTemp: SafeNumber(hw.StorageMaxTempC, 1),
+            CpuPowerW: SafeNumber(hw.CpuPackagePowerW, 1),
+            GpuPowerW: SafeNumber(hw.GpuPowerW, 1),
+            CpuVoltV: SafeNumber(hw.CpuVoltageV, 3),
+            FanRpm: SafeNumber(hw.PrimaryFanRpm, 0),
+            GpuFanRpm: SafeNumber(hw.GpuFanRpm, 0),
+            HwDegraded: hw.IsDegraded != 0,
+            FanControl: hw.FanControlActive != 0,
+            Overheat: hw.OverheatOverrideActive != 0,
+            Clients: Math.Max(0, activeClients));
+    }
+
+    private static string BuildSnapshotJson(SharedSnapshotBus bus, SkinId skin, int activeClients)
     {
         bus.TryReadCorePerf(out var core);
         bus.TryReadHardware(out var hw);
-        var memPct = core.MemTotalBytes > 0 ? (core.MemUsedBytes * 100.0 / core.MemTotalBytes) : 0;
-        var skinName = skin == SkinId.CyberCockpit ? "cyber" : "precision";
-
-        return FormattableString.Invariant(
-            $"{{\"skin\":\"{skinName}\",\"cpu\":{core.CpuTotalPercent:F1},\"freq\":{core.CpuFrequencyMhz:F0},\"memPct\":{memPct:F1},\"memUsedGb\":{core.MemUsedBytes / 1073741824.0:F1},\"memTotalGb\":{core.MemTotalBytes / 1073741824.0:F1},\"gpu\":{core.Gpu3DPercent:F1},\"rxBps\":{core.NetRxBytesPerSec},\"txBps\":{core.NetTxBytesPerSec},\"cpuTemp\":{hw.CpuPackageTempC:F1},\"gpuTemp\":{hw.GpuCoreTempC:F1},\"fanRpm\":{hw.PrimaryFanRpm:F0}}}");
+        var dto = BuildSnapshotDto(core, hw, skin, activeClients);
+        return JsonSerializer.Serialize(dto, WebMirrorJsonContext.Default.WebMirrorSnapshotDto);
     }
 
-    private const string DashboardHtml = """
-<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Windows 监视器</title>
-<style>
-:root {
-  --step1: #111113; --step2: #18191B; --step3: #212225; --step6: #363A3F;
-  --step11: #B0B4BA; --step12: #EDEEF0;
-  --accent9: #0090FF; --accent11: #70B8FF; --success11: #71D083; --sec11: #70B8FF;
-}
-body[data-skin="cyber"] {
-  --step1: #121113; --step2: #1A191B; --step3: #232225; --step6: #3C393F;
-  --step11: #B5B2BC; --step12: #EEEEF0;
-  --accent9: #00A2C7; --accent11: #4CCCE6; --success11: #1FD8A4; --sec11: #B1A9FF;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--step1); color: var(--step12); font-size: 14px; padding: 16px; }
-.header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 0.5px solid var(--step6); }
-.title { font-size: 18px; font-weight: 600; }
-.badge { font-size: 12px; color: var(--step11); }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
-.card { background: var(--step2); border: 0.5px solid var(--step6); border-radius: 8px; padding: 16px; }
-.label { font-size: 12px; color: var(--step11); }
-.hero { font-size: 28px; font-weight: 600; margin: 6px 0 4px 0; }
-.auth { max-width: 360px; margin: 64px auto; background: var(--step2); border: 0.5px solid var(--step6); border-radius: 8px; padding: 20px; }
-input { width: 100%; margin: 10px 0; padding: 8px 10px; font-size: 14px; background: var(--step3); color: var(--step12); border: 0.5px solid var(--step6); border-radius: 6px; }
-button { padding: 8px 14px; font-size: 14px; background: var(--accent9); color: var(--step12); border: 0.5px solid var(--step6); border-radius: 6px; cursor: pointer; transition: opacity 250ms ease-out; }
-canvas { width: 100%; height: 140px; display: block; background: var(--step3); border: 0.5px solid var(--step6); border-radius: 4px; margin-top: 10px; }
-</style>
-</head>
-<body>
-<div id="authBox" class="auth">
-  <div class="title">Windows 监视器只读镜像</div>
-  <input id="tokInput" type="password" placeholder="输入访问 Token" />
-  <button onclick="connectMirror()">连接镜像</button>
-  <div id="authErr" class="badge" style="margin-top:8px;"></div>
-</div>
-<div id="dash" style="display:none;">
-  <div class="header">
-    <div class="title">Windows 监视器</div>
-    <div class="badge">局域网只读镜像</div>
-  </div>
-  <div class="grid">
-    <div class="card"><div class="label">处理器</div><div id="vCpu" class="hero" style="color:var(--accent11)">0%</div><div id="sCpu" class="badge">-- MHz</div></div>
-    <div class="card"><div class="label">物理内存</div><div id="vMem" class="hero" style="color:var(--success11)">0%</div><div id="sMem" class="badge">0 / 0 GB</div></div>
-    <div class="card"><div class="label">图形处理器</div><div id="vGpu" class="hero" style="color:var(--sec11)">0%</div><div id="sGpu" class="badge">-- °C</div></div>
-    <div class="card"><div class="label">网络吞吐</div><div id="vNet" class="hero">0 KB/s</div><div id="sNet" class="badge">上传 0 KB/s</div></div>
-  </div>
-  <div class="card">
-    <div class="label">CPU 与内存实时走势</div>
-    <canvas id="chart" width="800" height="140"></canvas>
-  </div>
-</div>
-<script>
-const cpuHist = [], memHist = [];
-function fmtSpeed(b) {
-  if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB/s";
-  if (b >= 1024) return (b / 1024).toFixed(0) + " KB/s";
-  return b + " B/s";
-}
-function draw() {
-  const c = document.getElementById("chart"), ctx = c.getContext("2d");
-  ctx.clearRect(0, 0, c.width, c.height);
-  const cs = getComputedStyle(document.body);
-  drawLine(ctx, cpuHist, cs.getPropertyValue("--accent9").trim(), c.width, c.height);
-  drawLine(ctx, memHist, cs.getPropertyValue("--success11").trim(), c.width, c.height);
-}
-function drawLine(ctx, arr, color, w, h) {
-  if (arr.length < 2) return;
-  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
-  for (let i = 0; i < arr.length; i++) {
-    const x = (i / 59) * w, y = h - (arr[i] / 100) * (h - 10) - 5;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-}
-function connectMirror() {
-  const tok = document.getElementById("tokInput").value.trim();
-  if (!tok) return;
-  fetch("/api/snapshot", { headers: { "Authorization": "Bearer " + tok } }).then(r => {
-    if (!r.ok) { document.getElementById("authErr").textContent = "Token 无效"; return; }
-    document.getElementById("authBox").style.display = "none";
-    document.getElementById("dash").style.display = "block";
-    const es = new EventSource("/api/stream?token=" + encodeURIComponent(tok));
-    es.onmessage = e => {
-      const d = JSON.parse(e.data);
-      document.body.setAttribute("data-skin", d.skin);
-      document.getElementById("vCpu").textContent = d.cpu.toFixed(1) + "%";
-      document.getElementById("sCpu").textContent = d.freq + " MHz | " + (d.cpuTemp > 0 ? d.cpuTemp.toFixed(0) + " °C" : "-- °C");
-      document.getElementById("vMem").textContent = d.memPct.toFixed(1) + "%";
-      document.getElementById("sMem").textContent = d.memUsedGb.toFixed(1) + " / " + d.memTotalGb.toFixed(1) + " GB";
-      document.getElementById("vGpu").textContent = d.gpu.toFixed(1) + "%";
-      document.getElementById("sGpu").textContent = d.gpuTemp > 0 ? d.gpuTemp.toFixed(0) + " °C" : "-- °C";
-      document.getElementById("vNet").textContent = fmtSpeed(d.rxBps);
-      document.getElementById("sNet").textContent = "上传 " + fmtSpeed(d.txBps);
-      cpuHist.push(d.cpu); if (cpuHist.length > 60) cpuHist.shift();
-      memHist.push(d.memPct); if (memHist.length > 60) memHist.shift();
-      draw();
-    };
-  });
-}
-</script>
-</body>
-</html>
-""";
+    private static byte[] BuildSnapshotUtf8Bytes(SharedSnapshotBus bus, SkinId skin, int activeClients)
+    {
+        bus.TryReadCorePerf(out var core);
+        bus.TryReadHardware(out var hw);
+        var dto = BuildSnapshotDto(core, hw, skin, activeClients);
+        return JsonSerializer.SerializeToUtf8Bytes(dto, WebMirrorJsonContext.Default.WebMirrorSnapshotDto);
+    }
+
+    private static bool IsGetOrHead(string method)
+        => string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase) ||
+           string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase);
+
+    private static double SafePercent(double value)
+        => double.IsFinite(value) ? Math.Round(Math.Clamp(value, 0.0, 100.0), 1) : 0.0;
+
+    private static double SafeNumber(double value, int decimals)
+        => double.IsFinite(value) ? Math.Round(Math.Max(0.0, value), decimals) : 0.0;
+
+    private static async Task WriteMethodNotAllowedAsync(HttpListenerResponse resp, string allow, CancellationToken ct)
+    {
+        resp.Headers["Allow"] = allow;
+        await WriteErrorAsync(resp, 405, "Method Not Allowed", ct).ConfigureAwait(false);
+    }
+
+    private static async Task WriteRateLimitedAsync(HttpListenerResponse resp, int retryAfterSeconds, string message, CancellationToken ct)
+    {
+        var safeRetry = Math.Max(1, retryAfterSeconds);
+        resp.Headers["Retry-After"] = safeRetry.ToString();
+        var body = JsonSerializer.SerializeToUtf8Bytes(
+            new ErrorResponseDto(message, safeRetry),
+            WebMirrorJsonContext.Default.ErrorResponseDto);
+        await WriteJsonAsync(resp, 429, body, sendBody: true, ct).ConfigureAwait(false);
+    }
+
+    private static async Task WriteErrorAsync(HttpListenerResponse resp, int statusCode, string message, CancellationToken ct)
+    {
+        var body = JsonSerializer.SerializeToUtf8Bytes(
+            new ErrorResponseDto(message),
+            WebMirrorJsonContext.Default.ErrorResponseDto);
+        await WriteJsonAsync(resp, statusCode, body, sendBody: true, ct).ConfigureAwait(false);
+    }
+
+    private static async Task WriteJsonAsync(
+        HttpListenerResponse resp,
+        int statusCode,
+        byte[] body,
+        bool sendBody,
+        CancellationToken ct)
+    {
+        resp.StatusCode = statusCode;
+        resp.ContentType = "application/json; charset=utf-8";
+        resp.ContentLength64 = body.Length;
+        if (sendBody)
+        {
+            await resp.OutputStream.WriteAsync(body, ct).ConfigureAwait(false);
+        }
+        resp.Close();
+    }
 }

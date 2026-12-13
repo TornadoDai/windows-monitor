@@ -20,7 +20,7 @@ public partial class MonitorWallWindow : Window
     private readonly List<double> _cpuTempHistory = new(MaxPoints);
     private readonly List<double> _gpuTempHistory = new(MaxPoints);
     private readonly List<double> _diskIoHistory = new(MaxPoints);
-    private readonly List<double> _diskEqualizer = [25, 38, 52, 40, 66, 78, 55, 62];
+    private readonly List<double> _diskEqualizer = [0, 0, 0, 0, 0, 0, 0, 0];
     private readonly List<double> _netRxHistory = new(MaxPoints);
     private readonly List<double> _netTxHistory = new(MaxPoints);
 
@@ -197,11 +197,14 @@ public partial class MonitorWallWindow : Window
         var diskReadMb = core.DiskReadBytesPerSec / (1024.0 * 1024.0);
         var diskWriteMb = core.DiskWriteBytesPerSec / (1024.0 * 1024.0);
         var diskTotalMb = diskReadMb + diskWriteMb;
-        var diskScore = Math.Clamp(diskTotalMb / 50.0 * 100.0, 6, 100);
+        var diskEqScore = diskTotalMb > 0.05
+            ? Math.Clamp(Math.Log10(1.0 + diskTotalMb) / Math.Log10(1.0 + 250.0) * 100.0, 4.0, 100.0)
+            : 0.0;
+        var diskScopeScore = Math.Clamp(diskTotalMb / 120.0 * 100.0, 0.0, 100.0);
         TxtWallDiskIoCompact.Text = $"R {diskReadMb:F1} | W {diskWriteMb:F1} MB/s";
 
         _diskEqualizer.RemoveAt(0);
-        _diskEqualizer.Add(diskScore);
+        _diskEqualizer.Add(diskEqScore);
         DiskIopsBars.Values = _diskEqualizer.ToArray();
 
         TxtNetCompact.Text = $"↓ {FormatHelper.FormatSpeed(core.NetRxBytesPerSec)} | ↑ {FormatHelper.FormatSpeed(core.NetTxBytesPerSec)}";
@@ -219,17 +222,34 @@ public partial class MonitorWallWindow : Window
         DistCpuCol.Width = new GridLength(Math.Max(6.0, cpuPct), GridUnitType.Star);
         DistGpuCol.Width = new GridLength(Math.Max(6.0, gpuPct), GridUnitType.Star);
         DistMemCol.Width = new GridLength(Math.Max(6.0, memPct), GridUnitType.Star);
-        DistDiskCol.Width = new GridLength(Math.Max(6.0, diskScore), GridUnitType.Star);
+        DistDiskCol.Width = new GridLength(Math.Max(6.0, diskEqScore), GridUnitType.Star);
         TxtDistCpu.Text = $"{cpuPct:F0}%";
         TxtDistGpu.Text = $"{gpuPct:F0}%";
         TxtDistMem.Text = $"{memPct:F0}%";
         TxtDistDisk.Text = $"{diskTotalMb:F1}M";
 
-        var netScore = Math.Clamp((core.NetRxBytesPerSec + core.NetTxBytesPerSec) * 8.0 / 2_000_000.0, 8, 100);
-        RadarChart.Values = [cpuPct, gpuPct, memPct, vramPct, diskScore, netScore];
-        BusOscilloscope.UpdateAmplitudes(cpuPct, gpuPct, diskScore, netScore);
+        var netTotalKb = (core.NetRxBytesPerSec + core.NetTxBytesPerSec) / 1024.0;
+        var netScopeScore = netTotalKb > 0.5
+            ? Math.Clamp(Math.Log10(1.0 + netTotalKb) / Math.Log10(1.0 + 50_000.0) * 100.0, 2.0, 100.0)
+            : 0.0;
+        var radarDiskScore = Math.Clamp(diskEqScore, 5.0, 100.0);
+        var radarNetScore = Math.Clamp(netScopeScore, 5.0, 100.0);
+        RadarChart.Values = [cpuPct, gpuPct, memPct, vramPct, radarDiskScore, radarNetScore];
 
-        TxtCenterTemp.Text = hw.CpuPackageTempC > 0 ? $"{hw.CpuPackageTempC:F0}°C" : $"GPU {hw.GpuCoreTempC:F0}°C";
+        // 4-Channel Real Telemetry Oscilloscope:
+        // Ch0 = CPU Temp (20..100°C -> 0..100, fallback CPU load), Ch1 = GPU Temp (fallback GPU load),
+        // Ch2 = Disk Total Throughput (0..120 MB/s), Ch3 = Network Activity (log-scaled)
+        var ch0Scope = hw.CpuPackageTempC > 0
+            ? Math.Clamp((hw.CpuPackageTempC - 20.0) / 80.0 * 100.0, 0.0, 100.0)
+            : cpuPct;
+        var ch1Scope = hw.GpuCoreTempC > 0
+            ? Math.Clamp((hw.GpuCoreTempC - 20.0) / 80.0 * 100.0, 0.0, 100.0)
+            : gpuPct;
+        TxtScopeCh0.Text = hw.CpuPackageTempC > 0 ? "CPU°" : "CPU";
+        TxtScopeCh1.Text = hw.GpuCoreTempC > 0 ? "GPU°" : "GPU";
+        BusOscilloscope.PushSample(ch0Scope, ch1Scope, diskScopeScore, netScopeScore);
+
+        TxtCenterTemp.Text = hw.CpuPackageTempC > 0 ? $"{hw.CpuPackageTempC:F0}°C" : (hw.GpuCoreTempC > 0 ? $"GPU {hw.GpuCoreTempC:F0}°C" : "-- °C");
         TxtCenterFan.Text = avgFan;
 
         Push(_cpuHistory, cpuPct);
@@ -246,8 +266,14 @@ public partial class MonitorWallWindow : Window
 
     public void UpdateCoreDetails(CoreDetailsDto details)
     {
-        TxtWallCpuModel.Text = string.IsNullOrWhiteSpace(details.CpuModel) ? "CPU" : details.CpuModel;
+        var cpuModel = string.IsNullOrWhiteSpace(details.CpuModel) ? "CPU" : details.CpuModel.Trim();
+        TxtWallCpuModel.Text = cpuModel;
+        TxtWallCpuModel.ToolTip = cpuModel;
         TxtWallThreadsTag.Text = $"{details.CoreLoads.Length}T";
+
+        var gpuModel = string.IsNullOrWhiteSpace(details.GpuModel) ? "GPU // GRAPHICS" : details.GpuModel.Trim();
+        TxtWallGpuModel.Text = gpuModel;
+        TxtWallGpuModel.ToolTip = gpuModel;
 
         var cores = new List<WallCoreVm>(details.CoreLoads.Length);
         var peakIdx = 0;

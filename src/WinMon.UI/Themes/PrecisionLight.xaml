@@ -12,42 +12,44 @@
     <sys:Boolean x:Key="UseChamferedPanels">False</sys:Boolean>
     <FontFamily x:Key="ThemeHeroFont">Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI</FontFamily>
 
-    <Color x:Key="ColorStep1">#ECEEF2</Color>
+    <Color x:Key="ColorStep1">#EAEFF5</Color>
     <Color x:Key="ColorStep2">#FFFFFF</Color>
-    <Color x:Key="ColorStep3">#F4F5F8</Color>
-    <Color x:Key="ColorStep4">#E8EAF0</Color>
-    <Color x:Key="ColorStep5">#DFE2EA</Color>
-    <Color x:Key="ColorStep6">#D5D9E2</Color>
-    <Color x:Key="ColorStep7">#C4C9D4</Color>
-    <Color x:Key="ColorStep8">#A8AFBE</Color>
-    <Color x:Key="ColorStep11">#5F6675</Color>
-    <Color x:Key="ColorStep12">#181B22</Color>
+    <Color x:Key="ColorStep3">#F4F6FA</Color>
+    <Color x:Key="ColorStep4">#E7EBF2</Color>
+    <Color x:Key="ColorStep5">#DCE2EC</Color>
+    <Color x:Key="ColorStep6">#CFD6E3</Color>
+    <Color x:Key="ColorStep7">#BDC6D6</Color>
+    <Color x:Key="ColorStep8">#9FAABE</Color>
+    <Color x:Key="ColorStep11">#525B6B</Color>
+    <Color x:Key="ColorStep12">#11151E</Color>
 
     <Color x:Key="ColorAccent3">#E6F2FF</Color>
-    <Color x:Key="ColorAccent6">#A7D2FF</Color>
+    <Color x:Key="ColorAccent6">#99CBFF</Color>
     <Color x:Key="ColorAccent9">#007AFF</Color>
-    <Color x:Key="ColorAccent11">#0062CC</Color>
-    <Color x:Key="ColorAccent12">#0E3666</Color>
+    <Color x:Key="ColorAccent11">#005EC4</Color>
+    <Color x:Key="ColorAccent12">#0A2E5C</Color>
 
+    <Color x:Key="ColorSecondary3">#EFEFFE</Color>
+    <Color x:Key="ColorSecondary6">#BFBEF5</Color>
     <Color x:Key="ColorSecondary9">#5856D6</Color>
-    <Color x:Key="ColorSecondary11">#4240B8</Color>
+    <Color x:Key="ColorSecondary11">#3B38B3</Color>
 
-    <Color x:Key="ColorSuccess3">#E7F8EC</Color>
-    <Color x:Key="ColorSuccess6">#9CE2B2</Color>
-    <Color x:Key="ColorSuccess9">#34C759</Color>
-    <Color x:Key="ColorSuccess11">#21883C</Color>
+    <Color x:Key="ColorSuccess3">#E5F8EB</Color>
+    <Color x:Key="ColorSuccess6">#8CDCA7</Color>
+    <Color x:Key="ColorSuccess9">#28BD51</Color>
+    <Color x:Key="ColorSuccess11">#157A33</Color>
 
-    <Color x:Key="ColorWarning3">#FFF6DB</Color>
-    <Color x:Key="ColorWarning6">#F7D36A</Color>
-    <Color x:Key="ColorWarning9">#FF9500</Color>
-    <Color x:Key="ColorWarning11">#B25900</Color>
+    <Color x:Key="ColorWarning3">#FFF5D6</Color>
+    <Color x:Key="ColorWarning6">#F5C856</Color>
+    <Color x:Key="ColorWarning9">#F58B00</Color>
+    <Color x:Key="ColorWarning11">#A44D00</Color>
 
-    <Color x:Key="ColorDanger3">#FEECEF</Color>
-    <Color x:Key="ColorDanger6">#F7BAC6</Color>
-    <Color x:Key="ColorDanger9">#FF2D55</Color>
-    <Color x:Key="ColorDanger11">#C91D41</Color>
+    <Color x:Key="ColorDanger3">#FEEAEF</Color>
+    <Color x:Key="ColorDanger6">#F5AEBF</Color>
+    <Color x:Key="ColorDanger9">#F2244D</Color>
+    <Color x:Key="ColorDanger11">#BE1538</Color>
 
-    <Color x:Key="ColorWidgetGlass">#F2FFFFFF</Color>
+    <Color x:Key="ColorWidgetGlass">#F5FFFFFF</Color>
     <Color x:Key="ColorAreaCpuFill">#26007AFF</Color>
     <Color x:Key="ColorAreaMemFill">#2434C759</Color>
     <Color x:Key="ColorAreaGpuFill">#225856D6</Color>
@@ -62,10 +64,12 @@
     <SolidColorBrush x:Key="BrushStep8" Color="{StaticResource ColorStep8}" />
     <SolidColorBrush x:Key="BrushStep11" Color="{StaticResource ColorStep11}" />
     <SolidColorBrush x:Key="BrushStep12" Color="{StaticResource ColorStep12}" />
-    <SolidColorBrush x:Key="BrushCardBorder" Color="#D8DCE4" />
+    <SolidColorBrush x:Key="BrushCardBorder" Color="#CFD5E1" />
     <SolidColorBrush x:Key="BrushCardInnerBorder" Color="Transparent" />
-    <SolidColorBrush x:Key="BrushSidebarBg" Color="#F7F8FA" />
-    <SolidColorBrush x:Key="BrushWallAmbientBg" Color="#ECEEF2" />
+    <SolidColorBrush x:Key="BrushSidebarBg" Color="#F7F9FC" />
+    <SolidColorBrush x:Key="BrushWallAmbientBg" Color="#EAEFF5" />
+    <SolidColorBrush x:Key="BrushTableHeaderBg" Color="#F2F5FA" />
+    <SolidColorBrush x:Key="BrushRowHover" Color="#EDF2F9" />
     <LinearGradientBrush x:Key="BrushVramGradient" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#4F46E5" Offset="0" />
         <GradientStop Color="#7C3AED" Offset="1" />
@@ -95,6 +99,8 @@
     <SolidColorBrush x:Key="BrushAccent11" Color="{StaticResource ColorAccent11}" />
     <SolidColorBrush x:Key="BrushAccent12" Color="{StaticResource ColorAccent12}" />
 
+    <SolidColorBrush x:Key="BrushSecondary3" Color="{StaticResource ColorSecondary3}" />
+    <SolidColorBrush x:Key="BrushSecondary6" Color="{StaticResource ColorSecondary6}" />
     <SolidColorBrush x:Key="BrushSecondary9" Color="{StaticResource ColorSecondary9}" />
     <SolidColorBrush x:Key="BrushSecondary11" Color="{StaticResource ColorSecondary11}" />
 

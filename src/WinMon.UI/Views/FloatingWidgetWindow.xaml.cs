@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using WinMon.Contracts.Config;
 using WinMon.Contracts.Ipc;
 using WinMon.UI.Services;
@@ -10,6 +12,7 @@ public partial class FloatingWidgetWindow : Window
 {
     private readonly Action<double, double> _onPositionChanged;
     private SurfaceConfig _surfaceConfig;
+    private bool _userDismissed;
 
     public FloatingWidgetWindow(SurfaceConfig config, Action<double, double> onPositionChanged)
     {
@@ -37,7 +40,13 @@ public partial class FloatingWidgetWindow : Window
     public void ApplyConfig(SurfaceConfig config)
     {
         _surfaceConfig = config;
-        LockBadge.Visibility = config.WidgetLocked ? Visibility.Visible : Visibility.Collapsed;
+        if (config.ShowFloatingWidget)
+        {
+            _userDismissed = false;
+            RootContainer.Visibility = Visibility.Visible;
+        }
+
+        UpdateLockVisual(config.WidgetLocked);
         Win32OverlayHelper.ConfigureOverlayWindow(this, config.WidgetClickThrough);
 
         var metrics = config.WidgetMetrics ?? ["Cpu", "Memory", "Gpu", "Network"];
@@ -47,8 +56,20 @@ public partial class FloatingWidgetWindow : Window
         RowNetwork.Visibility = metrics.Contains("Network") ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void UpdateLockVisual(bool locked)
+    {
+        LockBadge.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
+        if (TryFindResource(locked ? "IconLock" : "IconUnlock") is Geometry geom)
+        {
+            LockBtnIcon.Data = geom;
+        }
+        BtnToggleLock.ToolTip = locked ? "解锁悬浮窗位置" : "锁定悬浮窗位置";
+    }
+
     public void UpdateTelemetry(CorePerfSnapshot core, HardwareSnapshot hw)
     {
+        if (_userDismissed) return;
+
         TxtCpuLoad.Text = $"{core.CpuTotalPercent:F1}%";
         BarCpu.Value = Math.Clamp(core.CpuTotalPercent, 0, 100);
         TxtCpuTemp.Text = hw.CpuPackageTempC > 0 ? $"{hw.CpuPackageTempC:F0} °C" : "-- °C";
@@ -66,8 +87,40 @@ public partial class FloatingWidgetWindow : Window
         TxtNetTx.Text = $"↑ {FormatHelper.FormatSpeed(core.NetTxBytesPerSec)}";
     }
 
+    private void BtnToggleLock_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _surfaceConfig.WidgetLocked = !_surfaceConfig.WidgetLocked;
+        UpdateLockVisual(_surfaceConfig.WidgetLocked);
+        _onPositionChanged(Left, Top);
+    }
+
+    private void BtnCloseWidget_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _userDismissed = true;
+        _surfaceConfig.ShowFloatingWidget = false;
+        RootContainer.Visibility = Visibility.Collapsed;
+        _onPositionChanged(Left, Top);
+    }
+
+    private static bool IsClickOnButton(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is Button) return true;
+            source = source is Visual or System.Windows.Media.Media3D.Visual3D
+                ? VisualTreeHelper.GetParent(source)
+                : LogicalTreeHelper.GetParent(source);
+        }
+        return false;
+    }
+
     private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (IsClickOnButton(e.OriginalSource as DependencyObject))
+            return;
+
         if (_surfaceConfig.WidgetLocked || _surfaceConfig.WidgetClickThrough)
             return;
 
@@ -81,6 +134,9 @@ public partial class FloatingWidgetWindow : Window
 
     private void Window_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (IsClickOnButton(e.OriginalSource as DependencyObject))
+            return;
+
         if (!_surfaceConfig.WidgetLocked)
         {
             SnapToScreenEdges();

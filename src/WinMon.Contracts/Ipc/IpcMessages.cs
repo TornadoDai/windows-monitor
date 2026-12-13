@@ -21,6 +21,7 @@ public static class IpcCommands
     public const string GetHardwareDetails = "GetHardwareDetails";
     public const string ShowDashboard = "ShowDashboard";
     public const string ReloadConfig = "ReloadConfig";
+    public const string ShowNotification = "ShowNotification";
 
     // M2: Fan Control
     public const string ApplyFanConfig = "ApplyFanConfig";
@@ -119,7 +120,8 @@ public sealed record CoreDetailsDto(
     string CpuModel,
     float[] CoreLoads,
     IReadOnlyList<LogicalDiskDto> Disks,
-    IReadOnlyList<NetworkAdapterDto> Adapters);
+    IReadOnlyList<NetworkAdapterDto> Adapters,
+    string GpuModel = "");
 
 public sealed record HardwareSensorDto(
     string Id,
@@ -375,6 +377,8 @@ public sealed record WebMirrorStatusDto(
 
 public sealed record ConfigureAutoStartRequest(bool Enable);
 
+public sealed record ShowNotificationRequest(string Title, string Message, string Severity);
+
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     WriteIndented = false)]
@@ -421,6 +425,7 @@ public sealed record ConfigureAutoStartRequest(bool Enable);
 [JsonSerializable(typeof(SimulateAlertMetricRequest))]
 [JsonSerializable(typeof(WebMirrorStatusDto))]
 [JsonSerializable(typeof(ConfigureAutoStartRequest))]
+[JsonSerializable(typeof(ShowNotificationRequest))]
 public sealed partial class WinMonJsonContext : JsonSerializerContext
 {
 }

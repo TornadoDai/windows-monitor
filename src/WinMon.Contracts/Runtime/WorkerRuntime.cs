@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using WinMon.Contracts.Ipc;
 
@@ -143,19 +144,61 @@ public static class SupervisorWatchdog
 
 public static class PipeServerRunner
 {
+    public static PipeSecurity CreateRestrictedPipeSecurity()
+    {
+        var security = new PipeSecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+
+        using var identity = WindowsIdentity.GetCurrent();
+        var currentUserSid = identity.User;
+        if (currentUserSid is not null)
+        {
+            security.AddAccessRule(new PipeAccessRule(
+                currentUserSid,
+                PipeAccessRights.FullControl,
+                AccessControlType.Allow));
+        }
+        else
+        {
+            security.AddAccessRule(new PipeAccessRule(
+                new SecurityIdentifier(WellKnownSidType.CreatorOwnerSid, null),
+                PipeAccessRights.FullControl,
+                AccessControlType.Allow));
+        }
+
+        security.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+            PipeAccessRights.FullControl,
+            AccessControlType.Allow));
+
+        security.AddAccessRule(new PipeAccessRule(
+            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+            PipeAccessRights.FullControl,
+            AccessControlType.Allow));
+
+        return security;
+    }
+
     public static async Task RunAsync(
         string pipeName,
         Func<IpcRequest, CancellationToken, Task<IpcResponse>> handler,
         CancellationToken ct)
     {
+        var pipeSecurity = CreateRestrictedPipeSecurity();
+
         while (!ct.IsCancellationRequested)
         {
-            var server = new NamedPipeServerStream(
+            var server = NamedPipeServerStreamAcl.Create(
                 pipeName,
                 PipeDirection.InOut,
                 NamedPipeServerStream.MaxAllowedServerInstances,
                 PipeTransmissionMode.Byte,
-                PipeOptions.Asynchronous);
+                PipeOptions.Asynchronous,
+                inBufferSize: 0,
+                outBufferSize: 0,
+                pipeSecurity: pipeSecurity,
+                inheritability: HandleInheritability.None,
+                additionalAccessRights: 0);
 
             try
             {

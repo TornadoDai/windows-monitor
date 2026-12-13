@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using WinMon.Contracts.Config;
 using WinMon.Contracts.Ipc;
@@ -11,6 +12,7 @@ internal sealed class Win32TrayHost : IDisposable
     private const int WM_TIMER = 0x0113;
     private const int WM_USER = 0x0400;
     private const int WM_TRAYICON = WM_USER + 42;
+    private const int WM_SHOW_BALLOON = WM_USER + 43;
     private const int WM_LBUTTONDBLCLK = 0x0203;
     private const int WM_RBUTTONUP = 0x0205;
     private const int WM_QUIT = 0x0012;
@@ -21,6 +23,11 @@ internal sealed class Win32TrayHost : IDisposable
     private const uint NIF_MESSAGE = 0x00000001;
     private const uint NIF_ICON = 0x00000002;
     private const uint NIF_TIP = 0x00000004;
+    private const uint NIF_INFO = 0x00000010;
+
+    private const uint NIIF_INFO = 0x00000001;
+    private const uint NIIF_WARNING = 0x00000002;
+    private const uint NIIF_ERROR = 0x00000003;
 
     private const uint MF_STRING = 0x00000000;
     private const uint MF_SEPARATOR = 0x00000800;
@@ -197,6 +204,8 @@ internal sealed class Win32TrayHost : IDisposable
     [DllImport("gdi32.dll")]
     private static extern bool DeleteObject(IntPtr hObject);
 
+    private sealed record BalloonRequest(string Title, string Message, string Severity);
+
     private readonly SharedSnapshotBus _bus;
     private readonly Func<AppConfig> _getConfig;
     private readonly Action _onOpenDashboard;
@@ -206,6 +215,7 @@ internal sealed class Win32TrayHost : IDisposable
     private readonly Action _onExitAll;
     private readonly WndProcDelegate _wndProc;
     private readonly byte[] _pixelBuffer = new byte[16 * 16 * 4];
+    private readonly ConcurrentQueue<BalloonRequest> _balloonQueue = new();
     private readonly Thread _thread;
     private IntPtr _hwnd;
     private IntPtr _currentIcon;
@@ -244,9 +254,34 @@ internal sealed class Win32TrayHost : IDisposable
     public void SetVisible(bool visible)
     {
         _visible = visible;
-        if (_hwnd != IntPtr.Zero)
+        var hwnd = _hwnd;
+        if (hwnd != IntPtr.Zero)
         {
-            PostMessageW(_hwnd, WM_TIMER, (IntPtr)TIMER_REFRESH_ID, IntPtr.Zero);
+            PostMessageW(hwnd, WM_TIMER, (IntPtr)TIMER_REFRESH_ID, IntPtr.Zero);
+        }
+    }
+
+    public void ShowBalloon(string title, string message, string severity)
+    {
+        if (_disposed) return;
+
+        var safeTitle = string.IsNullOrWhiteSpace(title) ? "Windows Monitor" : title.Trim();
+        if (safeTitle.Length > 63) safeTitle = safeTitle[..63];
+
+        var safeMessage = string.IsNullOrWhiteSpace(message) ? "系统监控告警通知" : message.Trim();
+        if (safeMessage.Length > 255) safeMessage = safeMessage[..255];
+
+        while (_balloonQueue.Count >= 32 && _balloonQueue.TryDequeue(out _))
+        {
+            // Keep pending notification queue bounded under burst alerts
+        }
+
+        _balloonQueue.Enqueue(new BalloonRequest(safeTitle, safeMessage, severity ?? "info"));
+
+        var hwnd = _hwnd;
+        if (hwnd != IntPtr.Zero)
+        {
+            PostMessageW(hwnd, WM_SHOW_BALLOON, IntPtr.Zero, IntPtr.Zero);
         }
     }
 
@@ -268,6 +303,7 @@ internal sealed class Win32TrayHost : IDisposable
             return;
 
         UpdateTrayIcon();
+        DrainPendingBalloons();
         SetTimer(_hwnd, TIMER_REFRESH_ID, 2000, IntPtr.Zero);
 
         while (GetMessageW(out var msg, IntPtr.Zero, 0, 0) > 0)
@@ -300,6 +336,10 @@ internal sealed class Win32TrayHost : IDisposable
                 {
                     ShowContextMenu(hwnd);
                 }
+                return IntPtr.Zero;
+
+            case WM_SHOW_BALLOON:
+                DrainPendingBalloons();
                 return IntPtr.Zero;
 
             case WM_COMMAND:
@@ -404,6 +444,53 @@ internal sealed class Win32TrayHost : IDisposable
             DestroyIcon(_currentIcon);
         }
         _currentIcon = newIcon;
+    }
+
+    private void DrainPendingBalloons()
+    {
+        if (_disposed || _hwnd == IntPtr.Zero) return;
+
+        if (!_iconAdded)
+        {
+            if (_visible)
+            {
+                UpdateTrayIcon();
+            }
+
+            if (!_iconAdded)
+            {
+                while (_balloonQueue.TryDequeue(out _))
+                {
+                    // Tray icon hidden; discard stale balloon notifications
+                }
+                return;
+            }
+        }
+
+        while (_balloonQueue.TryDequeue(out var req))
+        {
+            var infoFlags = (req.Severity ?? string.Empty).Trim().ToLowerInvariant() switch
+            {
+                "critical" or "error" or "fatal" => NIIF_ERROR,
+                "warning" or "warn" => NIIF_WARNING,
+                _ => NIIF_INFO
+            };
+
+            var nid = new NOTIFYICONDATAW
+            {
+                cbSize = (uint)Marshal.SizeOf<NOTIFYICONDATAW>(),
+                hWnd = _hwnd,
+                uID = 1,
+                uFlags = NIF_INFO,
+                szTip = string.Empty,
+                szInfoTitle = req.Title,
+                szInfo = req.Message,
+                dwInfoFlags = infoFlags,
+                uTimeoutOrVersion = 6000
+            };
+
+            Shell_NotifyIconW(NIM_MODIFY, ref nid);
+        }
     }
 
     private void RemoveTrayIcon()

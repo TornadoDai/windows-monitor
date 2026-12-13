@@ -20,8 +20,8 @@
     <Color x:Key="ColorStep6">#343A46</Color>
     <Color x:Key="ColorStep7">#434A59</Color>
     <Color x:Key="ColorStep8">#5B6476</Color>
-    <Color x:Key="ColorStep11">#9CA3B2</Color>
-    <Color x:Key="ColorStep12">#F2F4F8</Color>
+    <Color x:Key="ColorStep11">#A4ACB9</Color>
+    <Color x:Key="ColorStep12">#F5F7FB</Color>
 
     <Color x:Key="ColorAccent3">#0F2A47</Color>
     <Color x:Key="ColorAccent6">#225A99</Color>
@@ -29,8 +29,10 @@
     <Color x:Key="ColorAccent11">#64B5FF</Color>
     <Color x:Key="ColorAccent12">#D1E9FF</Color>
 
+    <Color x:Key="ColorSecondary3">#1F1E42</Color>
+    <Color x:Key="ColorSecondary6">#4644A8</Color>
     <Color x:Key="ColorSecondary9">#5E5CE6</Color>
-    <Color x:Key="ColorSecondary11">#9B99FF</Color>
+    <Color x:Key="ColorSecondary11">#A5A3FF</Color>
 
     <Color x:Key="ColorSuccess3">#113122</Color>
     <Color x:Key="ColorSuccess6">#246948</Color>
@@ -62,9 +64,11 @@
     <SolidColorBrush x:Key="BrushStep8" Color="{StaticResource ColorStep8}" />
     <SolidColorBrush x:Key="BrushStep11" Color="{StaticResource ColorStep11}" />
     <SolidColorBrush x:Key="BrushStep12" Color="{StaticResource ColorStep12}" />
-    <SolidColorBrush x:Key="BrushCardBorder" Color="#2C313B" />
+    <SolidColorBrush x:Key="BrushCardBorder" Color="#323845" />
     <SolidColorBrush x:Key="BrushCardInnerBorder" Color="Transparent" />
-    <SolidColorBrush x:Key="BrushSidebarBg" Color="#121419" />
+    <SolidColorBrush x:Key="BrushSidebarBg" Color="#111318" />
+    <SolidColorBrush x:Key="BrushTableHeaderBg" Color="#1A1D24" />
+    <SolidColorBrush x:Key="BrushRowHover" Color="#222630" />
 
     <RadialGradientBrush x:Key="BrushWallAmbientBg" Center="0.5,0.4" GradientOrigin="0.5,0.4" RadiusX="0.7" RadiusY="0.7">
         <GradientStop Color="#151923" Offset="0" />
@@ -106,6 +110,8 @@
     <SolidColorBrush x:Key="BrushAccent11" Color="{StaticResource ColorAccent11}" />
     <SolidColorBrush x:Key="BrushAccent12" Color="{StaticResource ColorAccent12}" />
 
+    <SolidColorBrush x:Key="BrushSecondary3" Color="{StaticResource ColorSecondary3}" />
+    <SolidColorBrush x:Key="BrushSecondary6" Color="{StaticResource ColorSecondary6}" />
     <SolidColorBrush x:Key="BrushSecondary9" Color="{StaticResource ColorSecondary9}" />
     <SolidColorBrush x:Key="BrushSecondary11" Color="{StaticResource ColorSecondary11}" />
 

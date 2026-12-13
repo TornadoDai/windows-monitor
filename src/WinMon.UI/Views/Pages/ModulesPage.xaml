@@ -1,40 +1,105 @@
 <UserControl x:Class="WinMon.UI.Views.Pages.ModulesPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WinMon.UI.Controls"
              UseLayoutRounding="True"
              SnapsToDevicePixels="True">
 
+    <UserControl.Resources>
+        <Style x:Key="ModuleStatePillStyle" TargetType="Border" BasedOn="{StaticResource BadgePillStyle}">
+            <Setter Property="Background" Value="{DynamicResource BrushStep3}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushStep6}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StateKind}" Value="running">
+                    <Setter Property="Background" Value="{DynamicResource BrushSuccess3}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushSuccess6}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="degraded">
+                    <Setter Property="Background" Value="{DynamicResource BrushWarning3}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushWarning6}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="faulted">
+                    <Setter Property="Background" Value="{DynamicResource BrushDanger3}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource BrushDanger6}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ModuleStateTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource BrushStep11}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StateKind}" Value="running">
+                    <Setter Property="Foreground" Value="{DynamicResource BrushSuccess11}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="degraded">
+                    <Setter Property="Foreground" Value="{DynamicResource BrushWarning11}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="faulted">
+                    <Setter Property="Foreground" Value="{DynamicResource BrushDanger11}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
         <StackPanel>
-            <!-- Host & Total Footprint -->
-            <UniformGrid Columns="3" Margin="0,0,0,14">
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,6,0">
-                    <StackPanel>
-                        <TextBlock Text="守护宿主 (WinMon.Supervisor)" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtSupMem" Text="0 MB" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,6,0,4" />
+            <!-- Host & Total Footprint KPI Strip -->
+            <UniformGrid Columns="3" Margin="0,0,0,12">
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,6,0">
+                    <StackPanel Margin="16,12" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconServer}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="守护宿主 (Supervisor)" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                        </StackPanel>
+                        <TextBlock x:Name="TxtSupMem" Text="0 MB" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,3,0,3" />
                         <TextBlock x:Name="TxtSupSub" Text="PID -- | CPU 0.0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0">
-                    <StackPanel>
-                        <TextBlock Text="桌面界面 (WinMon.UI)" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtUiMem" Text="0 MB" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,6,0,4" />
-                        <TextBlock x:Name="TxtUiSub" Text="窗口关闭后进程直接退出" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                </controls:ChamferedPanel>
+
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="4,0,4,0">
+                    <StackPanel Margin="16,12" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconWindow}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="桌面界面 (WinMon.UI)" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                        </StackPanel>
+                        <TextBlock x:Name="TxtUiMem" Text="0 MB" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSuccess11}" Margin="0,3,0,3" />
+                        <TextBlock x:Name="TxtUiSub" Text="窗口关闭后自动释放界面进程" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
                     </StackPanel>
-                </Border>
-                <Border Style="{StaticResource FlatCardStyle}" Margin="6,0,0,0">
-                    <StackPanel>
-                        <TextBlock Text="套件总工作集" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtTotalMem" Text="0 MB" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,4" />
-                        <TextBlock x:Name="TxtActiveWorkers" Text="活跃服务 0 项" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
-                    </StackPanel>
-                </Border>
+                </controls:ChamferedPanel>
+
+                <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="6,0,0,0">
+                    <Grid Margin="16,12">
+                        <StackPanel VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconLayers}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="套件总工作集" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                            </StackPanel>
+                            <TextBlock x:Name="TxtTotalMem" Text="0 MB" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,3,0,3" />
+                            <TextBlock x:Name="TxtActiveWorkers" Text="活跃服务 0 项" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                        </StackPanel>
+                        <controls:RadialRingGauge x:Name="RingActiveModules" Width="54" Height="54" RingThickness="4.5" ShowTicks="True"
+                                                  TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushAccent9}"
+                                                  CenterTextBrush="{DynamicResource BrushAccent11}" CenterText="0/9"
+                                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                </controls:ChamferedPanel>
             </UniformGrid>
 
             <!-- Recommended One-Click Scene Presets (Icon-First) -->
-            <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="推荐场景" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+            <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,0,12">
+                <StackPanel Margin="16,14">
+                    <Grid Margin="0,0,0,10">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconRocket}" />
+                            </Border>
+                            <TextBlock Text="一键场景预设" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock x:Name="TxtPresetStatus" Text="" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushAccent11}" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" />
+                    </Grid>
+
                     <UniformGrid Columns="4">
                         <RadioButton x:Name="RadPresetLite" GroupName="ScenePreset" Margin="0,0,6,0" Cursor="Hand" ToolTip="托盘 + 透明任务栏 | 仅核心性能" Click="PresetLite_Click">
                             <RadioButton.Template>
@@ -42,13 +107,13 @@
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="34" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Width="26" Height="26" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushAccent3}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border Grid.Column="0" Width="28" Height="28" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" HorizontalAlignment="Left" VerticalAlignment="Center">
                                                 <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconLeaf}" />
                                             </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
                                                 <TextBlock Text="日常极简" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                                 <TextBlock Text="28 MB 常驻" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
                                             </StackPanel>
@@ -74,13 +139,13 @@
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="34" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Width="26" Height="26" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushSuccess3}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border Grid.Column="0" Width="28" Height="28" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" BorderThickness="0.5" HorizontalAlignment="Left" VerticalAlignment="Center">
                                                 <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconGamepad}" />
                                             </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
                                                 <TextBlock Text="游戏温控" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                                 <TextBlock Text="HUD + 传感器" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
                                             </StackPanel>
@@ -106,13 +171,13 @@
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="34" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Width="26" Height="26" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushStep4}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border Grid.Column="0" Width="28" Height="28" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushSecondary3}" BorderBrush="{DynamicResource BrushSecondary6}" BorderThickness="0.5" HorizontalAlignment="Left" VerticalAlignment="Center">
                                                 <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconMonitorWall}" />
                                             </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
                                                 <TextBlock Text="副屏图表墙" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                                 <TextBlock Text="全波形 + 雷达" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
                                             </StackPanel>
@@ -138,13 +203,13 @@
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="32" />
+                                                <ColumnDefinition Width="34" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Grid.Column="0" Width="26" Height="26" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushWarning3}" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Border Grid.Column="0" Width="28" Height="28" CornerRadius="{DynamicResource RadiusInner}" Background="{DynamicResource BrushWarning3}" BorderBrush="{DynamicResource BrushWarning6}" BorderThickness="0.5" HorizontalAlignment="Left" VerticalAlignment="Center">
                                                 <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconDatabase}" />
                                             </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,0,0">
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
                                                 <TextBlock Text="全能留档" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                                 <TextBlock Text="时序 + 告警" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
                                             </StackPanel>
@@ -164,22 +229,31 @@
                             </RadioButton.Template>
                         </RadioButton>
                     </UniformGrid>
-                    <TextBlock x:Name="TxtPresetStatus" Text="" FontSize="12" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,0" Visibility="Collapsed" />
                 </StackPanel>
-            </Border>
+            </controls:ChamferedPanel>
 
             <!-- Display Surfaces -->
-            <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
-                <StackPanel>
+            <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,0,12">
+                <StackPanel Margin="16,14">
                     <Grid Margin="0,0,0,12">
-                        <TextBlock Text="{DynamicResource StrSurfacesTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                        <Button Content="打开全屏监控墙" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right" Click="BtnOpenMonitorWall_Click" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushSecondary3}" BorderBrush="{DynamicResource BrushSecondary6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconMonitor}" />
+                            </Border>
+                            <TextBlock Text="{DynamicResource StrSurfacesTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right" Click="BtnOpenMonitorWall_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushOnAccent}" StrokeThickness="1.5" Data="{StaticResource IconMonitorWall}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock Text="打开全屏监控墙" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                     </Grid>
                     <UniformGrid Columns="4">
                         <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,6,0">
                             <Grid>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconTray}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconTray}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                     <TextBlock Text="系统托盘" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <CheckBox x:Name="ChkTray" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="SurfaceToggle_Click" />
@@ -188,7 +262,7 @@
                         <Border Style="{StaticResource InnerWellStyle}" Margin="3,0,3,0">
                             <Grid>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.4" Data="{StaticResource IconWidget}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.4" Data="{StaticResource IconWidget}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                     <TextBlock Text="桌面悬浮窗" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <CheckBox x:Name="ChkWidget" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="SurfaceToggle_Click" />
@@ -197,7 +271,7 @@
                         <Border Style="{StaticResource InnerWellStyle}" Margin="3,0,3,0">
                             <Grid>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconTaskbar}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconTaskbar}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                     <TextBlock Text="任务栏监控" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <CheckBox x:Name="ChkTaskbar" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="SurfaceToggle_Click" />
@@ -206,7 +280,7 @@
                         <Border Style="{StaticResource InnerWellStyle}" Margin="6,0,0,0">
                             <Grid>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.4" Data="{StaticResource IconGamepad}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                    <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.4" Data="{StaticResource IconGamepad}" Margin="0,0,8,0" VerticalAlignment="Center" />
                                     <TextBlock Text="游戏 HUD" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <CheckBox x:Name="ChkHud" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="SurfaceToggle_Click" />
@@ -214,22 +288,27 @@
                         </Border>
                     </UniformGrid>
                 </StackPanel>
-            </Border>
+            </controls:ChamferedPanel>
 
             <!-- Worker Modules Table -->
-            <Border Style="{StaticResource FlatCardStyle}">
-                <StackPanel>
-                    <TextBlock Text="{DynamicResource StrWorkersTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+            <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}">
+                <StackPanel Margin="16,14">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" BorderThickness="0.5" Margin="0,0,10,0">
+                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconModulesGrid}" />
+                        </Border>
+                        <TextBlock Text="{DynamicResource StrWorkersTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                    </StackPanel>
 
-                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                    <Border Style="{StaticResource TableHeaderBorderStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="2*" />
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="84" />
-                                <ColumnDefinition Width="100" />
-                                <ColumnDefinition Width="80" />
-                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="124" />
+                                <ColumnDefinition Width="82" />
+                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="74" />
+                                <ColumnDefinition Width="60" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="功能服务" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
                             <TextBlock Grid.Column="1" Text="状态" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
@@ -243,23 +322,30 @@
                     <ItemsControl x:Name="ModulesList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,10">
+                                <Border Style="{StaticResource HoverRowBorderStyle}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="2*" />
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="84" />
-                                            <ColumnDefinition Width="100" />
-                                            <ColumnDefinition Width="80" />
-                                            <ColumnDefinition Width="64" />
+                                            <ColumnDefinition Width="124" />
+                                            <ColumnDefinition Width="82" />
+                                            <ColumnDefinition Width="96" />
+                                            <ColumnDefinition Width="74" />
+                                            <ColumnDefinition Width="60" />
                                         </Grid.ColumnDefinitions>
 
-                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
-                                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{Binding IconGeometry}" />
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
+                                                <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                            </StackPanel>
                                         </StackPanel>
 
-                                        <TextBlock Grid.Column="1" Text="{Binding StateText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                        <Border Grid.Column="1" Style="{StaticResource ModuleStatePillStyle}" HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding StateText}" Style="{StaticResource ModuleStateTextStyle}" TextTrimming="CharacterEllipsis" MaxWidth="104" />
+                                        </Border>
                                         <TextBlock Grid.Column="2" Text="{Binding PidText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="3" Text="{Binding MemoryText}" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="4" Text="{Binding CpuText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
@@ -278,7 +364,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </Border>
+            </controls:ChamferedPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

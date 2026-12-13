@@ -29,10 +29,29 @@ public partial class SystemPage : UserControl
         ActivePanel.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void ShowStatus(string message)
+    {
+        TxtSysMsg.Text = message;
+        StatusBanner.Visibility = string.IsNullOrWhiteSpace(message) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     public void UpdateDetails(SystemInfoDetailsDto details)
     {
         _lastDetails = details;
         var b = details.Battery;
+
+        TxtKpiPower.Text = b.HasBattery ? $"{b.ChargePercent}%" : b.PowerLineStatus;
+        TxtKpiPlan.Text = string.IsNullOrWhiteSpace(b.ActivePlanName) ? "默认计划" : b.ActivePlanName;
+        RingBattery.Value = b.HasBattery ? Math.Clamp(b.ChargePercent, 0, 100) : 100;
+        RingBattery.CenterText = b.HasBattery ? $"{b.ChargePercent}%" : "AC";
+
+        TxtKpiPeripherals.Text = details.Peripherals.Count.ToString();
+        var runningSvcs = details.Services.Count(s => string.Equals(s.Status, "Running", StringComparison.OrdinalIgnoreCase));
+        TxtKpiServices.Text = details.Services.Count.ToString();
+        TxtKpiServicesSub.Text = $"运行中 {runningSvcs} 项";
+        TxtKpiErrors.Text = details.RecentErrors.Count.ToString();
+        TxtKpiStartupSub.Text = $"启动项 {details.StartupItems.Count} 项";
+
         TxtBatterySummary.Text = b.HasBattery
             ? $"{b.PowerLineStatus} | 电量 {b.ChargePercent}% | 当前方案 {b.ActivePlanName}"
             : $"{b.PowerLineStatus} | 当前方案 {b.ActivePlanName}";
@@ -44,6 +63,7 @@ public partial class SystemPage : UserControl
         StartupList.ItemsSource = details.StartupItems;
         PeripheralsList.ItemsSource = details.Peripherals.Take(40).ToList();
 
+        TxtEmptyErrors.Visibility = details.RecentErrors.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EventsList.ItemsSource = details.RecentErrors
             .Take(30)
             .Select(e => new EventVm(
@@ -92,21 +112,21 @@ public partial class SystemPage : UserControl
     {
         if (sender is not Button { Tag: string guid }) return;
         var resp = await _client.SetPowerPlanAsync(guid);
-        TxtSysMsg.Text = resp.Success ? "电源计划已切换" : resp.Error ?? "切换失败";
+        ShowStatus(resp.Success ? "电源计划已切换" : resp.Error ?? "切换失败");
     }
 
     private async void StartupToggle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox cb || cb.Tag is not StartupItemDto item) return;
         var resp = await _client.SetStartupItemEnabledAsync(item.Id, cb.IsChecked == true);
-        TxtSysMsg.Text = resp.Success ? $"启动项 {item.Name} 已更新" : resp.Error ?? "更新失败";
+        ShowStatus(resp.Success ? $"启动项 {item.Name} 已更新" : resp.Error ?? "更新失败");
     }
 
     private async void BtnServiceStart_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string svc }) return;
         var resp = await _client.ControlServiceAsync(svc, "Start");
-        TxtSysMsg.Text = resp.Success ? $"服务 {svc} 已启动" : resp.Error ?? "启动失败";
+        ShowStatus(resp.Success ? $"服务 {svc} 已启动" : resp.Error ?? "启动失败");
     }
 
     private async void BtnServiceStop_Click(object sender, RoutedEventArgs e)
@@ -116,6 +136,6 @@ public partial class SystemPage : UserControl
         if (confirm != MessageBoxResult.Yes) return;
 
         var resp = await _client.ControlServiceAsync(svc, "Stop");
-        TxtSysMsg.Text = resp.Success ? $"服务 {svc} 已停止" : resp.Error ?? "停止失败";
+        ShowStatus(resp.Success ? $"服务 {svc} 已停止" : resp.Error ?? "停止失败");
     }
 }

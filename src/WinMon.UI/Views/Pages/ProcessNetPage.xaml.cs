@@ -13,10 +13,12 @@ public partial class ProcessNetPage : UserControl
         string Name,
         string ExePath,
         string SubLabel,
+        double CpuPercent,
         string CpuText,
         string MemText,
         string DiskText,
         string ProtectLabel,
+        string StatusKind,
         bool CanKill,
         bool HasExePath,
         bool IsBlocked,
@@ -31,7 +33,7 @@ public partial class ProcessNetPage : UserControl
         bool CanClose,
         NetworkConnectionDto Raw);
 
-    public sealed record NicRowVm(string Name, string Status, bool IsUp, string ToggleLabel);
+    public sealed record NicRowVm(string Name, string Status, bool IsUp, string StateLabel, string ToggleLabel);
 
     private readonly Func<ModuleId, bool, Task> _onToggleModule;
     private readonly SupervisorClient _client;
@@ -56,6 +58,12 @@ public partial class ProcessNetPage : UserControl
         RenderFiltered();
     }
 
+    private void ShowStatus(string message)
+    {
+        TxtStatusMsg.Text = message;
+        StatusBanner.Visibility = string.IsNullOrWhiteSpace(message) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void Seg_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
@@ -69,6 +77,19 @@ public partial class ProcessNetPage : UserControl
         if (_lastDetails is null) return;
         var filter = TxtFilter.Text?.Trim() ?? string.Empty;
 
+        // KPI Summary Cards
+        var protCount = _lastDetails.Processes.Count(p => p.IsProtected);
+        var estCount = _lastDetails.Connections.Count(c => string.Equals(c.State, "ESTABLISHED", StringComparison.OrdinalIgnoreCase));
+        var upNics = _lastDetails.Adapters.Count(a => string.Equals(a.Status, "Up", StringComparison.OrdinalIgnoreCase));
+
+        TxtKpiProcs.Text = _lastDetails.Processes.Count.ToString();
+        TxtKpiProcsSub.Text = $"系统保护 {protCount} 项";
+        TxtKpiConns.Text = _lastDetails.Connections.Count.ToString();
+        TxtKpiConnsSub.Text = $"已建立 {estCount} 条";
+        TxtKpiBlocked.Text = _lastDetails.BlockedApps.Count.ToString();
+        TxtKpiNics.Text = _lastDetails.Adapters.Count.ToString();
+        TxtKpiNicsSub.Text = $"在线 {upNics} 项";
+
         var procRows = new List<ProcessRowVm>();
         foreach (var p in _lastDetails.Processes)
         {
@@ -79,15 +100,18 @@ public partial class ProcessNetPage : UserControl
                 continue;
             }
 
+            var statusKind = p.IsProtected ? "protected" : (p.IsBlockedByFirewall ? "blocked" : "normal");
             procRows.Add(new ProcessRowVm(
                 p.Pid,
                 p.Name,
                 p.ExePath,
                 $"PID {p.Pid} | PPID {p.ParentPid}",
+                Math.Clamp(p.CpuPercent, 0, 100),
                 $"{p.CpuPercent:F1}%",
                 FormatHelper.FormatMegabytes(p.WorkingSetBytes),
                 FormatHelper.FormatSpeed(p.DiskReadBps + p.DiskWriteBps),
                 p.IsProtected ? "系统保护" : (p.IsBlockedByFirewall ? "已断网" : "普通"),
+                statusKind,
                 !p.IsProtected,
                 !string.IsNullOrEmpty(p.ExePath) && !p.IsProtected,
                 p.IsBlockedByFirewall,
@@ -99,11 +123,13 @@ public partial class ProcessNetPage : UserControl
         TxtProcCount.Text = $"{_lastDetails.Processes.Count} 项";
 
         BlockedList.ItemsSource = _lastDetails.BlockedApps;
+        TxtEmptyBlocked.Visibility = _lastDetails.BlockedApps.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
         AdaptersList.ItemsSource = _lastDetails.Adapters
             .Select(a =>
             {
                 var up = string.Equals(a.Status, "Up", StringComparison.OrdinalIgnoreCase);
-                return new NicRowVm(a.Name, a.Description, up, up ? "禁用" : "启用");
+                return new NicRowVm(a.Name, a.Description, up, up ? "在线" : "离线", up ? "禁用" : "启用");
             })
             .ToList();
 
@@ -147,7 +173,7 @@ public partial class ProcessNetPage : UserControl
         try
         {
             var res = await _client.CleanMemoryAsync();
-            TxtStatusMsg.Text = res?.Message ?? "内存清理失败";
+            ShowStatus(res?.Message ?? "内存清理失败");
         }
         finally { BtnCleanMemory.IsEnabled = true; }
     }
@@ -159,7 +185,7 @@ public partial class ProcessNetPage : UserControl
         if (confirm != MessageBoxResult.Yes) return;
 
         var resp = await _client.KillProcessAsync(vm.Pid, includeTree: false);
-        TxtStatusMsg.Text = resp.Success ? $"已结束进程 {vm.Name}" : resp.Error ?? "操作失败";
+        ShowStatus(resp.Success ? $"已结束进程 {vm.Name}" : resp.Error ?? "操作失败");
     }
 
     private async void BtnToggleFirewall_Click(object sender, RoutedEventArgs e)
@@ -171,14 +197,14 @@ public partial class ProcessNetPage : UserControl
         if (confirm != MessageBoxResult.Yes) return;
 
         var resp = await _client.SetAppFirewallBlockAsync(vm.ExePath, block);
-        TxtStatusMsg.Text = resp.Success ? $"{vm.Name} 已{actionText}" : resp.Error ?? "防火墙规则操作失败";
+        ShowStatus(resp.Success ? $"{vm.Name} 已{actionText}" : resp.Error ?? "防火墙规则操作失败");
     }
 
     private async void BtnUnblockRule_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string exePath }) return;
         var resp = await _client.SetAppFirewallBlockAsync(exePath, false);
-        TxtStatusMsg.Text = resp.Success ? "已移除防火墙阻断规则" : resp.Error ?? "移除失败";
+        ShowStatus(resp.Success ? "已移除防火墙阻断规则" : resp.Error ?? "移除失败");
     }
 
     private async void BtnToggleNic_Click(object sender, RoutedEventArgs e)
@@ -189,7 +215,7 @@ public partial class ProcessNetPage : UserControl
         if (confirm != MessageBoxResult.Yes) return;
 
         var resp = await _client.SetNicEnabledAsync(vm.Name, next);
-        TxtStatusMsg.Text = resp.Success ? $"网卡 {vm.Name} 状态已切换" : resp.Error ?? "切换失败";
+        ShowStatus(resp.Success ? $"网卡 {vm.Name} 状态已切换" : resp.Error ?? "切换失败");
     }
 
     private async void BtnCloseTcp_Click(object sender, RoutedEventArgs e)
@@ -199,6 +225,6 @@ public partial class ProcessNetPage : UserControl
         if (confirm != MessageBoxResult.Yes) return;
 
         var resp = await _client.CloseTcpConnectionAsync(conn.LocalAddress, conn.LocalPort, conn.RemoteAddress, conn.RemotePort);
-        TxtStatusMsg.Text = resp.Success ? "连接已断开" : resp.Error ?? "断开失败";
+        ShowStatus(resp.Success ? "连接已断开" : resp.Error ?? "断开失败");
     }
 }

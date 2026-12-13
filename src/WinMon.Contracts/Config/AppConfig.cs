@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using WinMon.Contracts.Automation;
 using WinMon.Contracts.Hardware;
@@ -68,7 +69,7 @@ public sealed class TelemetryConfig
 
 public sealed class WebMirrorConfig
 {
-    public string BindAddress { get; set; } = "0.0.0.0";
+    public string BindAddress { get; set; } = "127.0.0.1";
     public int Port { get; set; } = 9200;
     public string AccessToken { get; set; } = GenerateToken();
 
@@ -136,43 +137,190 @@ public static class ConfigStore
 
     public static string GetConfigPath() => Path.Combine(GetConfigDirectory(), "config.json");
 
+    private const int MaxIoAttempts = 6;
+
     public static AppConfig LoadOrCreate(string? overridePath = null)
     {
         var path = overridePath ?? GetConfigPath();
-        try
+        return WithConfigMutex(path, () =>
         {
-            if (File.Exists(path))
+            if (!File.Exists(path))
             {
-                var json = File.ReadAllText(path);
-                var cfg = JsonSerializer.Deserialize(json, WinMonJsonContext.Default.AppConfig);
+                var created = new AppConfig();
+                SaveCore(created, path);
+                return created;
+            }
+
+            string? json = null;
+            for (var attempt = 1; attempt <= MaxIoAttempts; attempt++)
+            {
+                try
+                {
+                    using var fs = new FileStream(
+                        path,
+                        FileMode.Open,
+                        FileAccess.Read,
+                        FileShare.ReadWrite | FileShare.Delete);
+                    using var reader = new StreamReader(fs, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+                    json = reader.ReadToEnd();
+                    break;
+                }
+                catch (FileNotFoundException)
+                {
+                    var created = new AppConfig();
+                    SaveCore(created, path);
+                    return created;
+                }
+                catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && attempt < MaxIoAttempts)
+                {
+                    Thread.Sleep(25 * attempt);
+                }
+            }
+
+            try
+            {
+                var cfg = json is not null
+                    ? JsonSerializer.Deserialize(json, WinMonJsonContext.Default.AppConfig)
+                    : null;
                 if (cfg is not null)
                 {
                     EnsureAllModulesPresent(cfg);
                     return cfg;
                 }
             }
-        }
-        catch
-        {
-            // Fall through to fresh defaults if config is corrupted
-        }
+            catch (JsonException)
+            {
+                // Genuine JSON corruption — back up and recreate below
+            }
 
-        var fresh = new AppConfig();
-        Save(fresh, path);
-        return fresh;
+            TryBackupCorruptConfig(path);
+            var fresh = new AppConfig();
+            SaveCore(fresh, path);
+            return fresh;
+        });
     }
 
     public static void Save(AppConfig config, string? overridePath = null)
     {
-        EnsureAllModulesPresent(config);
         var path = overridePath ?? GetConfigPath();
-        var dir = Path.GetDirectoryName(path)!;
-        Directory.CreateDirectory(dir);
+        WithConfigMutex(path, () =>
+        {
+            SaveCore(config, path);
+            return true;
+        });
+    }
 
-        var tempPath = path + ".tmp";
+    private static void SaveCore(AppConfig config, string path)
+    {
+        EnsureAllModulesPresent(config);
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
         var json = JsonSerializer.Serialize(config, WinMonJsonContext.Default.AppConfig);
-        File.WriteAllText(tempPath, json);
-        File.Move(tempPath, path, overwrite: true);
+        var moved = false;
+
+        try
+        {
+            File.WriteAllText(tempPath, json);
+
+            for (var attempt = 1; attempt <= MaxIoAttempts; attempt++)
+            {
+                try
+                {
+                    File.Move(tempPath, path, overwrite: true);
+                    moved = true;
+                    break;
+                }
+                catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && attempt < MaxIoAttempts)
+                {
+                    Thread.Sleep(25 * attempt);
+                }
+            }
+        }
+        finally
+        {
+            if (!moved)
+            {
+                try
+                {
+                    if (File.Exists(tempPath))
+                    {
+                        File.Delete(tempPath);
+                    }
+                }
+                catch
+                {
+                    // Best effort temp file cleanup
+                }
+            }
+        }
+    }
+
+    private static string GetMutexName(string path)
+    {
+        var normalized = Path.GetFullPath(path).Trim().ToUpperInvariant();
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
+        var hex16 = Convert.ToHexString(hash)[..16].ToLowerInvariant();
+        return $@"Local\WinMon.Config.{hex16}";
+    }
+
+    private static T WithConfigMutex<T>(string path, Func<T> action)
+    {
+        var mutexName = GetMutexName(path);
+        using var mutex = new Mutex(initiallyOwned: false, name: mutexName);
+        var acquired = false;
+        try
+        {
+            try
+            {
+                acquired = mutex.WaitOne(TimeSpan.FromSeconds(10));
+            }
+            catch (AbandonedMutexException)
+            {
+                acquired = true;
+            }
+
+            if (!acquired)
+            {
+                throw new TimeoutException($"Timed out waiting for config mutex '{mutexName}'.");
+            }
+
+            return action();
+        }
+        finally
+        {
+            if (acquired)
+            {
+                try
+                {
+                    mutex.ReleaseMutex();
+                }
+                catch (ApplicationException)
+                {
+                    // Defensive guard if ownership changed
+                }
+            }
+        }
+    }
+
+    private static void TryBackupCorruptConfig(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                var backupPath = $"{path}.corrupt.{DateTime.UtcNow:yyyyMMddHHmmss}.bak";
+                File.Copy(path, backupPath, overwrite: true);
+            }
+        }
+        catch
+        {
+            // Best-effort backup of corrupt config
+        }
     }
 
     private static void EnsureAllModulesPresent(AppConfig config)
@@ -187,7 +335,12 @@ public static class ConfigStore
         config.Automation ??= new AutomationConfig();
         config.Automation.Webhook ??= new WebhookConfig();
         config.Automation.Rules ??= AutomationConfig.CreateDefaultRules();
+        config.Automation.AllowedScriptDirectories ??= [];
         config.WebMirror ??= new WebMirrorConfig();
+        if (string.IsNullOrWhiteSpace(config.WebMirror.BindAddress))
+        {
+            config.WebMirror.BindAddress = "127.0.0.1";
+        }
         if (string.IsNullOrWhiteSpace(config.WebMirror.AccessToken))
         {
             config.WebMirror.AccessToken = WebMirrorConfig.GenerateToken();

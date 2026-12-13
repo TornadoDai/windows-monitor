@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using WinMon.Contracts.Config;
 using WinMon.Contracts.Runtime;
 using WinMon.UI.Services;
@@ -26,8 +27,14 @@ public partial class SettingsPage : UserControl
         _onSkinChanged = onSkinChanged;
         _onConfigUpdated = onConfigUpdated;
         _onRunWizard = onRunWizard;
-        ThemeManager.SkinChanged += OnThemeSkinChanged;
-        Loaded += (_, _) => HighlightSkinCard(ThemeManager.CurrentSkin);
+
+        Loaded += (_, _) =>
+        {
+            ThemeManager.SkinChanged += OnThemeSkinChanged;
+            HighlightSkinCard(ThemeManager.CurrentSkin);
+            UpdateWebBindHintVisual();
+        };
+        Unloaded += (_, _) => ThemeManager.SkinChanged -= OnThemeSkinChanged;
     }
 
     private void OnThemeSkinChanged(SkinId skin)
@@ -35,10 +42,15 @@ public partial class SettingsPage : UserControl
         if (Dispatcher.CheckAccess())
         {
             HighlightSkinCard(skin);
+            UpdateWebBindHintVisual();
         }
         else
         {
-            Dispatcher.InvokeAsync(() => HighlightSkinCard(skin));
+            Dispatcher.InvokeAsync(() =>
+            {
+                HighlightSkinCard(skin);
+                UpdateWebBindHintVisual();
+            });
         }
     }
 
@@ -54,19 +66,76 @@ public partial class SettingsPage : UserControl
         if (!TxtInfluxBucket.IsFocused) TxtInfluxBucket.Text = _config.Telemetry.InfluxBucket;
         TxtTaskbarOffset.Text = _config.Surfaces.TaskbarOffsetX.ToString();
         TxtWebToken.Text = _config.WebMirror.AccessToken;
-        foreach (ComboBoxItem item in CmbHudMode.Items)
+
+        var isEn = string.Equals(_config.Language, "en-US", StringComparison.OrdinalIgnoreCase);
+        RadLangEn.IsChecked = isEn;
+        RadLangZh.IsChecked = !isEn;
+
+        var isLan = string.Equals(_config.WebMirror.BindAddress?.Trim(), "0.0.0.0", StringComparison.OrdinalIgnoreCase);
+        RadWebBindLan.IsChecked = isLan;
+        RadWebBindLocal.IsChecked = !isLan;
+        UpdateWebBindHintVisual();
+
+        if (!CmbHudMode.IsDropDownOpen)
         {
-            if (string.Equals(item.Content?.ToString(), _config.Surfaces.HudMode, StringComparison.OrdinalIgnoreCase))
+            foreach (ComboBoxItem item in CmbHudMode.Items)
             {
-                CmbHudMode.SelectedItem = item;
-                break;
+                if (string.Equals(item.Content?.ToString(), _config.Surfaces.HudMode, StringComparison.OrdinalIgnoreCase))
+                {
+                    CmbHudMode.SelectedItem = item;
+                    break;
+                }
             }
         }
+
         var isAdmin = ElevationHelper.IsAdministrator();
         BtnElevate.IsEnabled = !isAdmin;
         BtnElevate.Content = isAdmin ? "已是管理员" : "提权重启";
         BtnElevate.Style = (Style)FindResource(isAdmin ? "ActionButtonStyle" : "PrimaryButtonStyle");
         HighlightSkinCard(ThemeManager.CurrentSkin);
+    }
+
+    private void UpdateWebBindHintVisual()
+    {
+        var isLan = string.Equals(_config.WebMirror.BindAddress?.Trim(), "0.0.0.0", StringComparison.OrdinalIgnoreCase);
+        var port = _config.WebMirror.Port > 0 ? _config.WebMirror.Port : 9200;
+
+        if (isLan)
+        {
+            WebBindHintBanner.SetResourceReference(Border.BackgroundProperty, "BrushWarning3");
+            WebBindHintBanner.SetResourceReference(Border.BorderBrushProperty, "BrushWarning6");
+            TxtWebBindHint.SetResourceReference(TextBlock.ForegroundProperty, "BrushWarning11");
+            WebBindHintIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "BrushWarning11");
+            if (TryFindResource("IconGlobe") is Geometry globeGeom) WebBindHintIcon.Data = globeGeom;
+            TxtWebBindHint.Text = $"监听 0.0.0.0:{port} | 允许局域网设备凭访问令牌只读查看，请妥善保管令牌";
+        }
+        else
+        {
+            WebBindHintBanner.SetResourceReference(Border.BackgroundProperty, "BrushSuccess3");
+            WebBindHintBanner.SetResourceReference(Border.BorderBrushProperty, "BrushSuccess6");
+            TxtWebBindHint.SetResourceReference(TextBlock.ForegroundProperty, "BrushSuccess11");
+            WebBindHintIcon.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "BrushSuccess11");
+            if (TryFindResource("IconLock") is Geometry lockGeom) WebBindHintIcon.Data = lockGeom;
+            TxtWebBindHint.Text = $"仅监听 127.0.0.1:{port} | 局域网设备不可访问，默认安全隔离";
+        }
+    }
+
+    private void WebBindScope_Click(object sender, RoutedEventArgs e)
+    {
+        var wantLan = ReferenceEquals(sender, RadWebBindLan);
+        _config.WebMirror.BindAddress = wantLan ? "0.0.0.0" : "127.0.0.1";
+        UpdateWebBindHintVisual();
+        _onConfigUpdated(_config.Clone());
+        TxtSettingsMsg.Text = wantLan ? "WebMirror 已切换为局域网监听 (0.0.0.0)" : "WebMirror 已切换为仅限本机 (127.0.0.1)";
+    }
+
+    private void Lang_Click(object sender, RoutedEventArgs e)
+    {
+        var lang = ReferenceEquals(sender, RadLangEn) ? "en-US" : "zh-CN";
+        _config.Language = lang;
+        ThemeManager.ApplyLanguage(lang);
+        _onConfigUpdated(_config.Clone());
+        TxtSettingsMsg.Text = lang == "en-US" ? "Language switched to English" : "界面语言已切换为简体中文";
     }
 
     private void HighlightSkinCard(SkinId skin)
@@ -112,6 +181,17 @@ public partial class SettingsPage : UserControl
         TxtSettingsMsg.Text = "InfluxDB 配置已保存";
     }
 
+    private void BtnCopyToken_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(_config.WebMirror.AccessToken)) return;
+        try
+        {
+            Clipboard.SetText(_config.WebMirror.AccessToken);
+            TxtSettingsMsg.Text = "访问令牌已复制到剪贴板";
+        }
+        catch { }
+    }
+
     private async void BtnRegenToken_Click(object sender, RoutedEventArgs e)
     {
         var resp = await _client.RegenerateWebMirrorTokenAsync();
@@ -119,7 +199,7 @@ public partial class SettingsPage : UserControl
         {
             _config.WebMirror.AccessToken = resp.PayloadJson;
             TxtWebToken.Text = resp.PayloadJson;
-            TxtSettingsMsg.Text = "WebMirror 访问 Token 已重置";
+            TxtSettingsMsg.Text = "WebMirror 访问令牌已重置，旧会话将自动失效";
         }
     }
 

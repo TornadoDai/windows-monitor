@@ -29,6 +29,33 @@ public static class Program
             [],
             [],
             []);
+        long lastRefreshTickMs = 0;
+        using var refreshSignal = new SemaphoreSlim(0, 1);
+
+        void TriggerRefresh()
+        {
+            if (refreshSignal.CurrentCount == 0)
+            {
+                try
+                {
+                    refreshSignal.Release();
+                }
+                catch (SemaphoreFullException)
+                {
+                    // Refresh already signaled
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Worker shutting down
+                }
+            }
+        }
+
+        bool IsSnapshotStale()
+        {
+            var lastTick = Volatile.Read(ref lastRefreshTickMs);
+            return lastTick == 0 || (Environment.TickCount64 - lastTick) >= cmdArgs.SampleIntervalMs;
+        }
 
         void RefreshOnce()
         {
@@ -53,6 +80,7 @@ public static class Program
             {
                 latestDetails = dto;
             }
+            Volatile.Write(ref lastRefreshTickMs, Environment.TickCount64);
         }
 
         var sampleTask = Task.Run(async () =>
@@ -62,7 +90,14 @@ public static class Program
             {
                 if (Volatile.Read(ref activeView) || count == 0)
                 {
-                    RefreshOnce();
+                    try
+                    {
+                        RefreshOnce();
+                    }
+                    catch
+                    {
+                        // Keep background sampler alive across transient enumeration failures
+                    }
                 }
 
                 count++;
@@ -74,7 +109,7 @@ public static class Program
                 var delayMs = Volatile.Read(ref activeView) ? cmdArgs.SampleIntervalMs : 10000;
                 try
                 {
-                    await Task.Delay(delayMs, cts.Token).ConfigureAwait(false);
+                    await refreshSignal.WaitAsync(delayMs, cts.Token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -98,8 +133,12 @@ public static class Program
                         var body = JsonSerializer.Deserialize(req.PayloadJson, WinMonJsonContext.Default.SetProcessNetActiveViewRequest);
                         if (body is not null)
                         {
+                            var wasActive = Volatile.Read(ref activeView);
                             Volatile.Write(ref activeView, body.Active);
-                            if (body.Active) RefreshOnce();
+                            if (body.Active && (!wasActive || IsSnapshotStale()))
+                            {
+                                TriggerRefresh();
+                            }
                         }
                     }
                     return Task.FromResult(IpcResponse.Ok());
@@ -107,8 +146,13 @@ public static class Program
 
                 case IpcCommands.GetProcessNetDetails:
                 {
+                    var wasActive = Volatile.Read(ref activeView);
                     Volatile.Write(ref activeView, true);
-                    RefreshOnce();
+                    if (!wasActive || IsSnapshotStale())
+                    {
+                        TriggerRefresh();
+                    }
+
                     ProcessNetDetailsDto copy;
                     lock (detailsLock)
                     {
@@ -118,19 +162,35 @@ public static class Program
                 }
 
                 case IpcCommands.KillProcess:
-                    return Task.FromResult(HandleKillProcess(req.PayloadJson));
+                {
+                    var resp = HandleKillProcess(req.PayloadJson);
+                    if (resp.Success) TriggerRefresh();
+                    return Task.FromResult(resp);
+                }
 
                 case IpcCommands.SetProcessPriority:
                     return Task.FromResult(HandleSetPriority(req.PayloadJson));
 
                 case IpcCommands.CloseTcpConnection:
-                    return Task.FromResult(HandleCloseTcp(req.PayloadJson));
+                {
+                    var resp = HandleCloseTcp(req.PayloadJson);
+                    if (resp.Success) TriggerRefresh();
+                    return Task.FromResult(resp);
+                }
 
                 case IpcCommands.SetAppFirewallBlock:
-                    return Task.FromResult(HandleFirewallBlock(req.PayloadJson));
+                {
+                    var resp = HandleFirewallBlock(req.PayloadJson);
+                    if (resp.Success) TriggerRefresh();
+                    return Task.FromResult(resp);
+                }
 
                 case IpcCommands.SetNicEnabled:
-                    return Task.FromResult(HandleNicToggle(req.PayloadJson));
+                {
+                    var resp = HandleNicToggle(req.PayloadJson);
+                    if (resp.Success) TriggerRefresh();
+                    return Task.FromResult(resp);
+                }
 
                 case IpcCommands.CleanMemory:
                 {

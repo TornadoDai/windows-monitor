@@ -1,23 +1,43 @@
 <UserControl x:Class="WinMon.UI.Views.Pages.SettingsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:WinMon.UI.Controls"
              UseLayoutRounding="True"
              SnapsToDevicePixels="True">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
         <StackPanel>
-            <!-- Visual Apple-style Skin Picker -->
-            <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="{DynamicResource StrSkinTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
+            <!-- Appearance: 3-Skin Visual Picker & Language -->
+            <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}" Margin="0,0,0,12">
+                <StackPanel Margin="16,14">
+                    <Grid Margin="0,0,0,12">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconCyber}" />
+                            </Border>
+                            <TextBlock Text="{DynamicResource StrSkinTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- Language Segmented Switcher -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushStep11}" StrokeThickness="1.4" Data="{StaticResource IconGlobe}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <Border Style="{StaticResource SegmentedTrackStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="RadLangZh" GroupName="AppLang" Content="中文" Style="{StaticResource SegmentedRadioStyle}" Padding="10,4" Click="Lang_Click" />
+                                    <RadioButton x:Name="RadLangEn" GroupName="AppLang" Content="English" Style="{StaticResource SegmentedRadioStyle}" Padding="10,4" Click="Lang_Click" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
                     <UniformGrid Columns="3">
                         <!-- PrecisionDark Preview Card -->
-                        <RadioButton x:Name="RadSkinPrecisionDark" GroupName="SkinChoice" Margin="0,0,8,0" Cursor="Hand" Click="BtnSkinPrecisionDark_Click">
+                        <RadioButton x:Name="RadSkinPrecisionDark" GroupName="SkinChoice" Margin="0,0,6,0" Cursor="Hand" Click="BtnSkinPrecisionDark_Click">
                             <RadioButton.Template>
                                 <ControlTemplate TargetType="RadioButton">
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="10">
                                         <StackPanel>
-                                            <Border Height="64" CornerRadius="6" Background="{StaticResource SwatchPrecisionDarkBg}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Padding="8" Margin="0,0,0,8">
+                                            <Border Height="68" CornerRadius="6" Background="{StaticResource SwatchPrecisionDarkBg}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Padding="8" Margin="0,0,0,8">
                                                 <Grid>
                                                     <Border Width="28" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource SwatchPrecisionDarkCard}" />
                                                     <StackPanel Margin="36,2,0,0">
@@ -29,7 +49,10 @@
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
-                                            <TextBlock Text="{DynamicResource StrSkinPrecisionDark}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconMoon}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{DynamicResource StrSkinPrecisionDark}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                            </StackPanel>
                                         </StackPanel>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -37,6 +60,9 @@
                                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushAccent3}" />
                                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent9}" />
                                             <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent6}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -49,7 +75,7 @@
                                 <ControlTemplate TargetType="RadioButton">
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="10">
                                         <StackPanel>
-                                            <Border Height="64" CornerRadius="2" Background="{StaticResource SwatchCyberBg}" BorderBrush="{StaticResource SwatchCyberAccent}" BorderThickness="0.8" Padding="8" Margin="0,0,0,8">
+                                            <Border Height="68" CornerRadius="2" Background="{StaticResource SwatchCyberBg}" BorderBrush="{StaticResource SwatchCyberAccent}" BorderThickness="0.8" Padding="8" Margin="0,0,0,8">
                                                 <Grid>
                                                     <Border Width="28" HorizontalAlignment="Left" CornerRadius="2" Background="{StaticResource SwatchCyberCard}" BorderBrush="{StaticResource SwatchCyberAccent}" BorderThickness="0.5" />
                                                     <StackPanel Margin="36,2,0,0">
@@ -62,7 +88,10 @@
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
-                                            <TextBlock Text="{DynamicResource StrSkinCyberCockpit}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconCyber}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{DynamicResource StrSkinCyberCockpit}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                            </StackPanel>
                                         </StackPanel>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -71,18 +100,21 @@
                                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent9}" />
                                             <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
                                         </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent6}" />
+                                        </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </RadioButton.Template>
                         </RadioButton>
 
                         <!-- PrecisionLight Preview Card -->
-                        <RadioButton x:Name="RadSkinPrecisionLight" GroupName="SkinChoice" Margin="8,0,0,0" Cursor="Hand" Click="BtnSkinPrecisionLight_Click">
+                        <RadioButton x:Name="RadSkinPrecisionLight" GroupName="SkinChoice" Margin="6,0,0,0" Cursor="Hand" Click="BtnSkinPrecisionLight_Click">
                             <RadioButton.Template>
                                 <ControlTemplate TargetType="RadioButton">
                                     <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="10">
                                         <StackPanel>
-                                            <Border Height="64" CornerRadius="6" Background="{StaticResource SwatchLightBg}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Padding="8" Margin="0,0,0,8">
+                                            <Border Height="68" CornerRadius="6" Background="{StaticResource SwatchLightBg}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Padding="8" Margin="0,0,0,8">
                                                 <Grid>
                                                     <Border Width="28" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource SwatchLightCard}" />
                                                     <StackPanel Margin="36,2,0,0">
@@ -94,7 +126,10 @@
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
-                                            <TextBlock Text="{DynamicResource StrSkinPrecisionLight}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconSun}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{DynamicResource StrSkinPrecisionLight}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                            </StackPanel>
                                         </StackPanel>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -103,126 +138,232 @@
                                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent9}" />
                                             <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
                                         </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent6}" />
+                                        </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </RadioButton.Template>
                         </RadioButton>
                     </UniformGrid>
                 </StackPanel>
-            </Border>
+            </controls:ChamferedPanel>
 
-            <!-- Grouped Inset System Settings -->
-            <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="运行、权限与自启" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,8" />
+            <!-- Runtime, Security & Overlays Split -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
-                        <Grid>
-                            <TextBlock Text="主窗口关闭后后台自动降频" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                            <CheckBox x:Name="ChkAdaptiveThrottle" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="OptionChanged_Click" />
-                        </Grid>
-                    </Border>
-
-                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
-                        <Grid>
-                            <TextBlock Text="计划任务静默提权开机自启" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Content="启用自启" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" Click="BtnEnableAutoStart_Click" />
-                                <Button Content="取消自启" Style="{StaticResource ActionButtonStyle}" Click="BtnDisableAutoStart_Click" />
+                <!-- Left: Runtime, Elevation & AutoStart -->
+                <controls:ChamferedPanel Grid.Column="0" IsChamfered="{DynamicResource UseChamferedPanels}">
+                    <StackPanel Margin="16,14">
+                        <Grid Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconShield}" />
+                                </Border>
+                                <TextBlock Text="运行、权限与自启" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Grid>
+
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
+                            <Grid>
+                                <StackPanel Margin="0,0,52,0">
+                                    <TextBlock Text="主窗口关闭后后台自动降频" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
+                                    <TextBlock Text="仅保留托盘时自动拉长采样间隔以降低 CPU 占用" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <CheckBox x:Name="ChkAdaptiveThrottle" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OptionChanged_Click" />
+                            </Grid>
+                        </Border>
+
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
+                            <Grid>
+                                <StackPanel Margin="0,0,150,0" VerticalAlignment="Center">
+                                    <TextBlock Text="计划任务静默提权自启" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
+                                    <TextBlock Text="开机自动拉起守护进程并免 UAC 弹窗" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button Content="启用" Style="{StaticResource PrimaryButtonStyle}" Padding="10,5" Margin="0,0,6,0" Click="BtnEnableAutoStart_Click" />
+                                    <Button Content="取消" Style="{StaticResource ActionButtonStyle}" Padding="10,5" Click="BtnDisableAutoStart_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Padding="0,10,0,0">
+                            <Grid>
+                                <StackPanel Margin="0,0,175,0" VerticalAlignment="Center">
+                                    <TextBlock Text="配置向导与管理员权限" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
+                                    <TextBlock x:Name="TxtSettingsMsg" Text="按需调整模块与驱动权限" FontSize="12" Foreground="{DynamicResource BrushAccent11}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button Content="向导" Style="{StaticResource ActionButtonStyle}" Padding="10,5" Margin="0,0,6,0" Click="BtnRunWizard_Click" />
+                                    <Button x:Name="BtnElevate" Content="提权重启" Style="{StaticResource PrimaryButtonStyle}" Padding="10,5" Click="BtnElevate_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </controls:ChamferedPanel>
+
+                <!-- Right: Surfaces & Overlays -->
+                <controls:ChamferedPanel Grid.Column="2" IsChamfered="{DynamicResource UseChamferedPanels}">
+                    <StackPanel Margin="16,14">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushSecondary3}" BorderBrush="{DynamicResource BrushSecondary6}" BorderThickness="0.5" Margin="0,0,10,0">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconWidget}" />
+                            </Border>
+                            <TextBlock Text="悬浮窗、任务栏与 HUD" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,8">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconLock}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="锁定桌面悬浮窗位置" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <CheckBox x:Name="ChkWidgetLock" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OptionChanged_Click" />
+                            </Grid>
+                        </Border>
+
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,8">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.4" Data="{StaticResource IconWidget}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="悬浮窗鼠标点击穿透" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <CheckBox x:Name="ChkWidgetClickThrough" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OptionChanged_Click" />
+                            </Grid>
+                        </Border>
+
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,8">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.4" Data="{StaticResource IconGamepad}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="全屏游戏 HUD 模式" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <ComboBox x:Name="CmbHudMode" Width="154" HorizontalAlignment="Right" SelectionChanged="HudOption_Changed">
+                                    <ComboBoxItem Content="AutoSwitch" />
+                                    <ComboBoxItem Content="AutoHideWidget" />
+                                    <ComboBoxItem Content="Manual" />
+                                </ComboBox>
+                            </Grid>
+                        </Border>
+
+                        <Border Padding="0,8,0,0">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconTaskbar}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="任务栏监控条偏移 (px)" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button Content="-20" Style="{StaticResource ActionButtonStyle}" Padding="8,4" Click="BtnTaskbarLeft_Click" Margin="0,0,4,0" />
+                                    <TextBlock x:Name="TxtTaskbarOffset" Text="0" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Width="44" TextAlignment="Center" />
+                                    <Button Content="+20" Style="{StaticResource ActionButtonStyle}" Padding="8,4" Click="BtnTaskbarRight_Click" Margin="4,0,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </controls:ChamferedPanel>
+            </Grid>
+
+            <!-- WebMirror Security & External TSDB -->
+            <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}">
+                <StackPanel Margin="16,14">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <Border Width="26" Height="26" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushWarning3}" BorderBrush="{DynamicResource BrushWarning6}" BorderThickness="0.5" Margin="0,0,10,0">
+                            <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconGlobe}" />
+                        </Border>
+                        <TextBlock Text="Web 镜像安全与外部时序库" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- WebMirror Bind Scope Security Toggle -->
+                    <Border Style="{StaticResource InnerWellStyle}" Padding="14,12" Margin="0,0,0,12">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="WebMirror 监听访问范围" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                    <TextBlock Text="控制实时只读 Web 面板绑定的网络接口，修改后自动生效" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <Border Style="{StaticResource SegmentedTrackStyle}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="RadWebBindLocal" GroupName="WebMirrorBind" Style="{StaticResource SegmentedRadioStyle}" Padding="12,5" Click="WebBindScope_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconShield}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="仅限本机 127.0.0.1 (推荐)" FontSize="12" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="RadWebBindLan" GroupName="WebMirrorBind" Style="{StaticResource SegmentedRadioStyle}" Padding="12,5" Click="WebBindScope_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconGlobe}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="允许局域网 0.0.0.0" FontSize="12" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </RadioButton>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Live Security Status Hint Pill -->
+                            <Border x:Name="WebBindHintBanner" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="10,6" Margin="0,0,0,10">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path x:Name="WebBindHintIcon" Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconLock}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtWebBindHint" Text="当前仅监听 127.0.0.1:9200 | 局域网设备无法访问，安全隔离" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Access Token Row -->
+                            <Grid>
+                                <StackPanel Margin="0,0,180,0" VerticalAlignment="Center">
+                                    <TextBlock Text="只读访问令牌 (Cookie 会话认证)" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                    <TextBlock x:Name="TxtWebToken" Text="--" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource ActionButtonStyle}" Margin="0,0,6,0" Click="BtnCopyToken_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconCopy}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="复制" FontSize="12" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource ActionButtonStyle}" Click="BtnRegenToken_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Width="12" Height="12" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconRefresh}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="重置令牌" FontSize="12" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
                     </Border>
 
-                    <Border Padding="0,10,0,0">
+                    <!-- Prometheus & InfluxDB -->
+                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,8">
                         <Grid>
-                            <TextBlock x:Name="TxtSettingsMsg" Text="权限与配置向导" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Content="打开配置向导" Style="{StaticResource ActionButtonStyle}" Margin="0,0,6,0" Click="BtnRunWizard_Click" />
-                                <Button x:Name="BtnElevate" Content="提权重启" Style="{StaticResource PrimaryButtonStyle}" Click="BtnElevate_Click" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconDatabase}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Prometheus /metrics 端点 (127.0.0.1:9188)" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
                             </StackPanel>
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </Border>
-
-            <!-- Overlays Settings -->
-            <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="悬浮窗、任务栏与游戏 HUD" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,8" />
-
-                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
-                        <Grid>
-                            <TextBlock Text="锁定桌面悬浮窗位置" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                            <CheckBox x:Name="ChkWidgetLock" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="OptionChanged_Click" />
-                        </Grid>
-                    </Border>
-
-                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
-                        <Grid>
-                            <TextBlock Text="桌面悬浮窗鼠标点击穿透" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                            <CheckBox x:Name="ChkWidgetClickThrough" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="OptionChanged_Click" />
-                        </Grid>
-                    </Border>
-
-                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
-                        <Grid>
-                            <TextBlock Text="全屏游戏 HUD 模式 (建议无边框窗口)" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                            <ComboBox x:Name="CmbHudMode" Width="170" HorizontalAlignment="Right" SelectionChanged="HudOption_Changed">
-                                <ComboBoxItem Content="AutoSwitch" />
-                                <ComboBoxItem Content="AutoHideWidget" />
-                                <ComboBoxItem Content="Manual" />
-                            </ComboBox>
-                        </Grid>
-                    </Border>
-
-                    <Border Padding="0,10,0,0">
-                        <Grid>
-                            <TextBlock Text="任务栏监控条水平微调 (px)" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Button Content="-20" Style="{StaticResource ActionButtonStyle}" Click="BtnTaskbarLeft_Click" Margin="0,0,6,0" />
-                                <TextBlock x:Name="TxtTaskbarOffset" Text="0" Style="{StaticResource TabularBodyStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Width="44" TextAlignment="Center" />
-                                <Button Content="+20" Style="{StaticResource ActionButtonStyle}" Click="BtnTaskbarRight_Click" Margin="6,0,0,0" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </Border>
-
-            <!-- Telemetry TSDB & WebMirror -->
-            <Border Style="{StaticResource FlatCardStyle}">
-                <StackPanel>
-                    <TextBlock Text="外部时序库与局域网 Web 镜像" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,8" />
-
-                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
-                        <Grid>
-                            <TextBlock Text="Prometheus /metrics 端点 (127.0.0.1:9188)" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                            <CheckBox x:Name="ChkPrometheus" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="OptionChanged_Click" />
-                        </Grid>
-                    </Border>
-
-                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
-                        <Grid>
-                            <StackPanel>
-                                <TextBlock Text="局域网 Web 镜像访问令牌 (只读端口 9200)" FontSize="14" Foreground="{DynamicResource BrushStep12}" />
-                                <TextBlock x:Name="TxtWebToken" Text="--" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,3,0,0" />
-                            </StackPanel>
-                            <Button Content="重置 Token" Style="{StaticResource ActionButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnRegenToken_Click" />
+                            <CheckBox x:Name="ChkPrometheus" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OptionChanged_Click" />
                         </Grid>
                     </Border>
 
                     <Border Padding="0,10,0,0">
                         <StackPanel>
-                            <Grid Margin="0,0,0,10">
-                                <TextBlock Text="InfluxDB v2 推送" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                                <CheckBox x:Name="ChkInflux" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="OptionChanged_Click" />
+                            <Grid Margin="0,0,0,8">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Width="13" Height="13" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.4" Data="{StaticResource IconChart}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="InfluxDB v2 时序写入" FontSize="14" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <CheckBox x:Name="ChkInflux" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OptionChanged_Click" />
                             </Grid>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="150" />
                                     <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="86" />
                                 </Grid.ColumnDefinitions>
                                 <TextBox Grid.Column="0" x:Name="TxtInfluxUrl" FontSize="12" Tag="http://127.0.0.1:8086" />
                                 <TextBox Grid.Column="2" x:Name="TxtInfluxBucket" FontSize="12" Tag="winmon" />
@@ -231,7 +372,7 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-            </Border>
+            </controls:ChamferedPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

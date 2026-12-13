@@ -14,6 +14,8 @@ namespace WinMon.Workers.Automation;
 
 public static class Program
 {
+    private const long ConfigStatIntervalMs = 2_000;
+
     [DllImport("user32.dll")]
     private static extern bool MessageBeep(uint uType);
 
@@ -27,8 +29,85 @@ public static class Program
         using var cts = new CancellationTokenSource();
         SupervisorWatchdog.Start(cmdArgs.SupervisorPid, cts);
 
-        using var bus = new SharedSnapshotBus(create: true);
+        using var bus = new SharedSnapshotBus(create: false, readOnly: true);
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+
+        var configPath = ConfigStore.GetConfigPath();
+        var configLock = new object();
+        AutomationConfig? cachedAutomationConfig = null;
+        DateTime lastKnownConfigWriteUtc = DateTime.MinValue;
+        long lastConfigStatTickMs = 0;
+
+        AutomationConfig GetAutomationConfig(bool forceReload = false, bool bypassStatThrottle = false)
+        {
+            var nowTick = Environment.TickCount64;
+            lock (configLock)
+            {
+                if (!forceReload &&
+                    !bypassStatThrottle &&
+                    cachedAutomationConfig is not null &&
+                    (nowTick - lastConfigStatTickMs) < ConfigStatIntervalMs)
+                {
+                    return cachedAutomationConfig;
+                }
+
+                lastConfigStatTickMs = nowTick;
+
+                var fileExists = false;
+                var currentWriteUtc = DateTime.MinValue;
+                try
+                {
+                    fileExists = File.Exists(configPath);
+                    if (fileExists)
+                    {
+                        currentWriteUtc = File.GetLastWriteTimeUtc(configPath);
+                    }
+                }
+                catch
+                {
+                    if (!forceReload && cachedAutomationConfig is not null)
+                    {
+                        return cachedAutomationConfig;
+                    }
+                }
+
+                if (!forceReload &&
+                    cachedAutomationConfig is not null &&
+                    fileExists &&
+                    currentWriteUtc == lastKnownConfigWriteUtc)
+                {
+                    return cachedAutomationConfig;
+                }
+
+                try
+                {
+                    var loaded = ConfigStore.LoadOrCreate(configPath).Automation;
+                    cachedAutomationConfig = loaded;
+                    try
+                    {
+                        lastKnownConfigWriteUtc = File.Exists(configPath)
+                            ? File.GetLastWriteTimeUtc(configPath)
+                            : DateTime.MinValue;
+                    }
+                    catch
+                    {
+                        lastKnownConfigWriteUtc = currentWriteUtc;
+                    }
+                    return loaded;
+                }
+                catch
+                {
+                    if (cachedAutomationConfig is not null)
+                    {
+                        return cachedAutomationConfig;
+                    }
+                    throw;
+                }
+            }
+        }
+
+        // Prime initial in-memory config cache once at startup.
+        _ = GetAutomationConfig(forceReload: true);
 
         var evaluator = new AlertRuleEvaluator();
         var overrides = new Dictionary<string, MetricOverride>(StringComparer.OrdinalIgnoreCase);
@@ -37,7 +116,7 @@ public static class Program
 
         async Task EvaluateOnceAsync(CancellationToken ct)
         {
-            var cfg = ConfigStore.LoadOrCreate().Automation;
+            var cfg = GetAutomationConfig();
             bus.TryReadCorePerf(out var core);
             bus.TryReadHardware(out var hw);
 
@@ -66,10 +145,14 @@ public static class Program
 
             foreach (var rule in cfg.Rules)
             {
-                var eval = evaluator.Evaluate(rule, metrics, nowMs);
+                AlertEvaluationResult eval;
+                lock (stateLock)
+                {
+                    eval = evaluator.Evaluate(rule, metrics, nowMs);
+                }
                 if (!eval.Triggered) continue;
 
-                var actionsTaken = await DispatchRuleTriggeredAsync(rule, eval, cfg.Webhook, http, ct).ConfigureAwait(false);
+                var actionsTaken = await DispatchRuleTriggeredAsync(rule, eval, cfg, http, ct).ConfigureAwait(false);
                 var threshold = rule.Conditions.FirstOrDefault(c => string.Equals(c.MetricKey, eval.MatchedMetricKey, StringComparison.OrdinalIgnoreCase))?.Threshold ?? 0;
 
                 var evt = new AlertEventDto(
@@ -116,6 +199,10 @@ public static class Program
                 case IpcCommands.Ping:
                     return IpcResponse.Ok("Automation");
 
+                case IpcCommands.ReloadConfig:
+                    _ = GetAutomationConfig(forceReload: true);
+                    return IpcResponse.Ok();
+
                 case IpcCommands.GetAlertEvents:
                 {
                     List<AlertEventDto> copy;
@@ -137,17 +224,26 @@ public static class Program
                     }
 
                     // Run immediate checks if duration is long enough to cross rule duration
-                    var cfg = ConfigStore.LoadOrCreate().Automation;
+                    var cfg = GetAutomationConfig(bypassStatThrottle: true);
                     var targetRule = cfg.Rules.FirstOrDefault(r => r.Conditions.Any(c => string.Equals(c.MetricKey, body.MetricKey, StringComparison.OrdinalIgnoreCase)));
                     if (targetRule is not null)
                     {
                         // Simulate elapsed continuous hold cleanly
-                        evaluator.Evaluate(targetRule, new Dictionary<string, double> { [body.MetricKey] = body.Value }, now);
-                        var eval2 = evaluator.Evaluate(targetRule, new Dictionary<string, double> { [body.MetricKey] = body.Value }, now + Math.Max(1000, targetRule.DurationSeconds * 1000L + 100));
+                        var simMetrics = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            [body.MetricKey] = body.Value
+                        };
+                        AlertEvaluationResult eval2;
+                        lock (stateLock)
+                        {
+                            evaluator.Evaluate(targetRule, simMetrics, now);
+                            eval2 = evaluator.Evaluate(targetRule, simMetrics, now + Math.Max(1000, targetRule.DurationSeconds * 1000L + 100));
+                        }
                         if (eval2.Triggered)
                         {
-                            var actions = await DispatchRuleTriggeredAsync(targetRule, eval2, cfg.Webhook, http, ct).ConfigureAwait(false);
-                            var threshold = targetRule.Conditions[0].Threshold;
+                            var actions = await DispatchRuleTriggeredAsync(targetRule, eval2, cfg, http, ct).ConfigureAwait(false);
+                            var threshold = targetRule.Conditions.FirstOrDefault(c => string.Equals(c.MetricKey, eval2.MatchedMetricKey, StringComparison.OrdinalIgnoreCase))?.Threshold
+                                ?? (targetRule.Conditions.Count > 0 ? targetRule.Conditions[0].Threshold : 0);
                             var evt = new AlertEventDto(now, targetRule.Id, targetRule.Name, targetRule.Severity, eval2.MatchedMetricKey, eval2.ObservedValue, threshold, string.Join(" | ", actions));
                             AppendAlertEvent(evt, events, stateLock);
                         }
@@ -157,7 +253,7 @@ public static class Program
 
                 case IpcCommands.TestWebhook:
                 {
-                    var cfg = ConfigStore.LoadOrCreate().Automation.Webhook;
+                    var cfg = GetAutomationConfig(bypassStatThrottle: true).Webhook;
                     if (string.IsNullOrWhiteSpace(cfg.Url))
                         return IpcResponse.Fail("Webhook URL 未配置");
 
@@ -181,12 +277,13 @@ public static class Program
     private static async Task<List<string>> DispatchRuleTriggeredAsync(
         AlertRuleConfig rule,
         AlertEvaluationResult eval,
-        WebhookConfig webhook,
+        AutomationConfig automationCfg,
         HttpClient http,
         CancellationToken ct)
     {
         var actionsTaken = new List<string>();
         var actor = $"automation:{rule.Id}";
+        var webhook = automationCfg.Webhook;
 
         if (rule.NotifySound)
         {
@@ -196,8 +293,26 @@ public static class Program
 
         if (rule.NotifyToast)
         {
-            actionsTaken.Add("Toast");
-            AuditTrail.Record(actor, "alert_toast", rule.Name, $"{eval.MatchedMetricKey}={eval.ObservedValue:F1}", "success");
+            var matchedCond = rule.Conditions.FirstOrDefault(c =>
+                string.Equals(c.MetricKey, eval.MatchedMetricKey, StringComparison.OrdinalIgnoreCase));
+            var title = string.IsNullOrWhiteSpace(rule.Name) ? "Windows 监视器告警" : rule.Name;
+            var message = matchedCond is not null
+                ? $"{eval.MatchedMetricKey} = {eval.ObservedValue:F1} (阈值 {matchedCond.Threshold:F1})"
+                : $"{eval.MatchedMetricKey} = {eval.ObservedValue:F1}";
+            var severity = string.IsNullOrWhiteSpace(rule.Severity) ? "warning" : rule.Severity;
+
+            var payload = JsonSerializer.Serialize(
+                new ShowNotificationRequest(title, message, severity),
+                WinMonJsonContext.Default.ShowNotificationRequest);
+            var toastResp = await TrySendSupervisorAsync(IpcCommands.ShowNotification, payload, ct).ConfigureAwait(false);
+
+            actionsTaken.Add(toastResp.Success ? "Toast(ok)" : "Toast(fail)");
+            AuditTrail.Record(
+                actor,
+                "alert_toast",
+                title,
+                toastResp.Success ? message : $"{message} | {toastResp.Error ?? "Supervisor offline"}",
+                toastResp.Success ? "success" : "failed");
         }
 
         if (rule.NotifyWebhook && webhook.Enabled && !string.IsNullOrWhiteSpace(webhook.Url))
@@ -249,8 +364,8 @@ public static class Program
 
                 case "RunScript":
                 {
-                    var ok = await RunBoundedScriptAsync(act.Target, act.Parameter, act.TimeoutSeconds, actor, ct).ConfigureAwait(false);
-                    actionsTaken.Add($"RunScript({(ok ? "ok" : "fail")})");
+                    var status = await RunBoundedScriptAsync(automationCfg, act.Target, act.Parameter, act.TimeoutSeconds, actor, ct).ConfigureAwait(false);
+                    actionsTaken.Add($"RunScript({status})");
                     break;
                 }
             }
@@ -271,21 +386,66 @@ public static class Program
         }
     }
 
-    private static async Task<bool> RunBoundedScriptAsync(string fileName, string arguments, int timeoutSeconds, string actor, CancellationToken ct)
+    private static async Task<string> RunBoundedScriptAsync(
+        AutomationConfig automationCfg,
+        string fileName,
+        string arguments,
+        int timeoutSeconds,
+        string actor,
+        CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(fileName)) return false;
+        var auditTarget = string.IsNullOrWhiteSpace(fileName) ? "(empty)" : fileName;
+
+        if (!automationCfg.AllowRunScript)
+        {
+            AuditTrail.Record(
+                actor,
+                "run_script",
+                auditTarget,
+                "Blocked: script execution is disabled by default (enable Automation.AllowRunScript to opt in)",
+                "blocked");
+            return "blocked";
+        }
+
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            AuditTrail.Record(actor, "run_script", auditTarget, "Empty script target", "failed");
+            return "fail";
+        }
+
+        var executablePath = fileName;
+        if (automationCfg.AllowedScriptDirectories is { Count: > 0 })
+        {
+            if (!TryValidateAllowedScriptPath(fileName, automationCfg.AllowedScriptDirectories, out var canonicalTarget, out var rejectReason))
+            {
+                AuditTrail.Record(actor, "run_script", auditTarget, rejectReason, "blocked");
+                return "blocked";
+            }
+
+            executablePath = canonicalTarget;
+        }
+
         try
         {
             using var p = Process.Start(new ProcessStartInfo
             {
-                FileName = fileName,
+                FileName = executablePath,
                 Arguments = arguments,
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             });
-            if (p is null) return false;
+            if (p is null)
+            {
+                AuditTrail.Record(actor, "run_script", executablePath, "Process.Start returned null", "failed");
+                return "fail";
+            }
+
+            p.OutputDataReceived += (_, _) => { };
+            p.ErrorDataReceived += (_, _) => { };
+            p.BeginOutputReadLine();
+            p.BeginErrorReadLine();
 
             using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             waitCts.CancelAfter(TimeSpan.FromSeconds(Math.Clamp(timeoutSeconds, 1, 60)));
@@ -293,21 +453,78 @@ public static class Program
             {
                 await p.WaitForExitAsync(waitCts.Token).ConfigureAwait(false);
                 var ok = p.ExitCode == 0;
-                AuditTrail.Record(actor, "run_script", fileName, $"ExitCode={p.ExitCode}", ok ? "success" : "failed");
-                return ok;
+                AuditTrail.Record(actor, "run_script", executablePath, $"ExitCode={p.ExitCode}", ok ? "success" : "failed");
+                return ok ? "ok" : "fail";
             }
             catch (OperationCanceledException)
             {
                 try { p.Kill(entireProcessTree: true); } catch { }
-                AuditTrail.Record(actor, "run_script", fileName, "Execution timed out", "failed");
-                return false;
+                AuditTrail.Record(actor, "run_script", executablePath, "Execution timed out", "failed");
+                return "fail";
             }
         }
         catch (Exception ex)
         {
-            AuditTrail.Record(actor, "run_script", fileName, ex.Message, "failed");
+            AuditTrail.Record(actor, "run_script", executablePath, ex.Message, "failed");
+            return "fail";
+        }
+    }
+
+    private static bool TryValidateAllowedScriptPath(
+        string target,
+        IReadOnlyList<string> allowedDirectories,
+        out string canonicalTarget,
+        out string rejectReason)
+    {
+        canonicalTarget = string.Empty;
+        rejectReason = string.Empty;
+
+        if (!Path.IsPathFullyQualified(target))
+        {
+            rejectReason = "Blocked: script path must be fully qualified when Automation.AllowedScriptDirectories is configured";
             return false;
         }
+
+        try
+        {
+            canonicalTarget = Path.GetFullPath(target);
+        }
+        catch (Exception ex)
+        {
+            rejectReason = $"Blocked: invalid script path ({ex.Message})";
+            return false;
+        }
+
+        foreach (var rawDir in allowedDirectories)
+        {
+            if (string.IsNullOrWhiteSpace(rawDir))
+            {
+                continue;
+            }
+
+            string normalizedDir;
+            try
+            {
+                normalizedDir = Path.GetFullPath(rawDir);
+            }
+            catch
+            {
+                continue;
+            }
+
+            if (!Path.EndsInDirectorySeparator(normalizedDir))
+            {
+                normalizedDir += Path.DirectorySeparatorChar;
+            }
+
+            if (canonicalTarget.StartsWith(normalizedDir, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        rejectReason = $"Blocked: '{canonicalTarget}' is outside Automation.AllowedScriptDirectories";
+        return false;
     }
 
     private static async Task<bool> SendWebhookAsync(WebhookConfig cfg, string title, string detail, HttpClient http, CancellationToken ct)

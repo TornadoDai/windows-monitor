@@ -43,18 +43,34 @@ public partial class HistoryPage : UserControl
         ActivePanel.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private string GetSelectedMetricKey()
+    {
+        if (CmbMetric.SelectedItem is ComboBoxItem item)
+        {
+            return item.Tag?.ToString() ?? item.Content?.ToString() ?? "cpu.total";
+        }
+        return "cpu.total";
+    }
+
+    private static string GetMetricUnit(string metric)
+        => metric.Contains("temp", StringComparison.OrdinalIgnoreCase) ? "°C"
+        : metric.Contains("bps", StringComparison.OrdinalIgnoreCase) ? " B/s"
+        : "%";
+
     public async Task RefreshAsync()
     {
         if (ActivePanel.Visibility != Visibility.Visible) return;
 
-        var metric = (CmbMetric.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "cpu.total";
+        var metric = GetSelectedMetricKey();
+        var unit = GetMetricUnit(metric);
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var lookback = _granularity switch
+        var (lookback, windowLabel) = _granularity switch
         {
-            "1m" => 86400L,
-            "1h" => 86400L * 30,
-            _ => 3600L
+            "1m" => (86400L, "过去 24 小时均值"),
+            "1h" => (86400L * 30, "过去 30 天均值"),
+            _ => (3600L, "过去 1 小时均值")
         };
+        TxtAvgSub.Text = windowLabel;
 
         var resp = await _client.QueryTelemetryHistoryAsync(new TelemetryHistoryRequest(metric, _granularity, now - lookback, now));
         if (resp is null) return;
@@ -71,10 +87,10 @@ public partial class HistoryPage : UserControl
         {
             var minVal = _points.Min(p => p.MinValue);
             var maxVal = _points.Max(p => p.MaxValue);
-            TxtAvg.Text = $"{_points.Average(p => p.AvgValue):F1}";
-            TxtMin.Text = $"{minVal:F1}";
-            TxtMax.Text = $"{maxVal:F1}";
-            TxtStatusMsg.Text = $"样本数 {_points.Count}";
+            TxtAvg.Text = $"{_points.Average(p => p.AvgValue):F1}{unit}";
+            TxtMin.Text = $"{minVal:F1}{unit}";
+            TxtMax.Text = $"{maxVal:F1}{unit}";
+            TxtStatusMsg.Text = $"样本数 {_points.Count} | {_granularity}";
         }
         RenderChart();
     }
@@ -89,10 +105,8 @@ public partial class HistoryPage : UserControl
             return;
         }
 
-        var metric = (CmbMetric.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "cpu.total";
-        var unit = metric.Contains("temp", StringComparison.OrdinalIgnoreCase) ? "°C"
-            : metric.Contains("bps", StringComparison.OrdinalIgnoreCase) ? "B/s"
-            : "%";
+        var metric = GetSelectedMetricKey();
+        var unit = GetMetricUnit(metric).Trim();
         HistoryChart.YAxisUnit = unit;
         HistoryChart.AutoScaleY = true;
 
@@ -102,8 +116,17 @@ public partial class HistoryPage : UserControl
         var fmt = _granularity == "1h" ? "MM-dd HH:mm" : "HH:mm:ss";
         HistoryChart.XAxisLabels = [firstTime.ToString(fmt), midTime.ToString(fmt), lastTime.ToString(fmt)];
 
-        var stroke = TryFindResource("BrushAccent9") as Brush ?? Brushes.DeepSkyBlue;
-        var fill = TryFindResource("BrushChartCpuArea") as Brush ?? Brushes.Transparent;
+        var strokeKey = metric.Contains("temp", StringComparison.OrdinalIgnoreCase) ? "BrushWarning9"
+            : metric.Contains("mem", StringComparison.OrdinalIgnoreCase) ? "BrushSuccess9"
+            : metric.Contains("gpu", StringComparison.OrdinalIgnoreCase) ? "BrushSecondary9"
+            : "BrushAccent9";
+        var fillKey = metric.Contains("temp", StringComparison.OrdinalIgnoreCase) ? "BrushThermalArea"
+            : metric.Contains("mem", StringComparison.OrdinalIgnoreCase) ? "BrushChartMemArea"
+            : metric.Contains("gpu", StringComparison.OrdinalIgnoreCase) ? "BrushChartGpuArea"
+            : "BrushChartCpuArea";
+
+        var stroke = TryFindResource(strokeKey) as Brush ?? Brushes.DeepSkyBlue;
+        var fill = TryFindResource(fillKey) as Brush ?? Brushes.Transparent;
         HistoryChart.Series =
         [
             new ChartSeries

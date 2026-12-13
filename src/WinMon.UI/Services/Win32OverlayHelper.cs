@@ -1,8 +1,23 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 
 namespace WinMon.UI.Services;
+
+public sealed record MonitorInfo(
+    IntPtr MonitorHandle,
+    bool IsPrimary,
+    Rect BoundsPx,
+    Rect WorkAreaPx,
+    Rect BoundsDip,
+    Rect WorkAreaDip,
+    uint DpiX,
+    uint DpiY)
+{
+    public double ScaleX => DpiX > 0 ? DpiX / 96.0 : 1.0;
+    public double ScaleY => DpiY > 0 ? DpiY / 96.0 : 1.0;
+}
 
 public static class Win32OverlayHelper
 {
@@ -75,11 +90,25 @@ public static class Win32OverlayHelper
         public uint dwFlags;
     }
 
+    private const uint MONITOR_DEFAULTTOPRIMARY = 0x00000001;
+    private const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
+    private const uint MONITORINFOF_PRIMARY = 0x00000001;
+    private const int MDT_EFFECTIVE_DPI = 0;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
     [DllImport("user32.dll")]
     private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr lprcClip, MonitorEnumProc lpfnEnum, IntPtr dwData);
 
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW", CharSet = CharSet.Unicode)]
+    private static extern bool GetMonitorInfoW(IntPtr hMonitor, ref MONITORINFO lpmi);
 
     [DllImport("shcore.dll")]
     private static extern int GetDpiForMonitor(IntPtr hMonitor, int dpiType, out uint dpiX, out uint dpiY);
@@ -88,6 +117,157 @@ public static class Win32OverlayHelper
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
     public sealed record MonitorBoundsInfo(int Index, bool IsPrimary, Rect BoundsDip, int LeftPx, int TopPx, int WidthPx, int HeightPx);
+
+    private static bool TryGetMonitorDpi(IntPtr hMonitor, IntPtr fallbackHwnd, out uint dpiX, out uint dpiY)
+    {
+        dpiX = 0;
+        dpiY = 0;
+
+        try
+        {
+            if (hMonitor != IntPtr.Zero &&
+                GetDpiForMonitor(hMonitor, MDT_EFFECTIVE_DPI, out var dx, out var dy) == 0 &&
+                dx >= 96 && dy >= 96)
+            {
+                dpiX = dx;
+                dpiY = dy;
+                return true;
+            }
+        }
+        catch
+        {
+            // Fall through when shcore.dll is unavailable
+        }
+
+        try
+        {
+            if (fallbackHwnd != IntPtr.Zero)
+            {
+                var winDpi = GetDpiForWindow(fallbackHwnd);
+                if (winDpi >= 96)
+                {
+                    dpiX = winDpi;
+                    dpiY = winDpi;
+                    return true;
+                }
+            }
+        }
+        catch
+        {
+            // Fall through to caller Visual DPI or 96 DPI default
+        }
+
+        return false;
+    }
+
+    public static MonitorInfo? GetForegroundMonitorInfo()
+    {
+        var hwnd = GetForegroundWindow();
+        var hMonitor = hwnd != IntPtr.Zero
+            ? MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+            : MonitorFromWindow(IntPtr.Zero, MONITOR_DEFAULTTOPRIMARY);
+
+        if (hMonitor == IntPtr.Zero)
+        {
+            hMonitor = MonitorFromWindow(IntPtr.Zero, MONITOR_DEFAULTTOPRIMARY);
+        }
+        if (hMonitor == IntPtr.Zero) return null;
+
+        var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (!GetMonitorInfoW(hMonitor, ref mi))
+            return null;
+
+        var widthPx = Math.Max(0, mi.rcMonitor.Right - mi.rcMonitor.Left);
+        var heightPx = Math.Max(0, mi.rcMonitor.Bottom - mi.rcMonitor.Top);
+        if (widthPx == 0 || heightPx == 0)
+            return null;
+
+        var workWidthPx = Math.Max(0, mi.rcWork.Right - mi.rcWork.Left);
+        var workHeightPx = Math.Max(0, mi.rcWork.Bottom - mi.rcWork.Top);
+
+        if (!TryGetMonitorDpi(hMonitor, hwnd, out var dpiX, out var dpiY))
+        {
+            dpiX = 96;
+            dpiY = 96;
+        }
+
+        var scaleX = dpiX / 96.0;
+        var scaleY = dpiY / 96.0;
+
+        var boundsPx = new Rect(mi.rcMonitor.Left, mi.rcMonitor.Top, widthPx, heightPx);
+        var workPx = new Rect(mi.rcWork.Left, mi.rcWork.Top, workWidthPx, workHeightPx);
+        var boundsDip = new Rect(
+            boundsPx.Left / scaleX,
+            boundsPx.Top / scaleY,
+            boundsPx.Width / scaleX,
+            boundsPx.Height / scaleY);
+        var workDip = new Rect(
+            workPx.Left / scaleX,
+            workPx.Top / scaleY,
+            workPx.Width / scaleX,
+            workPx.Height / scaleY);
+
+        var isPrimary = (mi.dwFlags & MONITORINFOF_PRIMARY) != 0;
+        return new MonitorInfo(hMonitor, isPrimary, boundsPx, workPx, boundsDip, workDip, dpiX, dpiY);
+    }
+
+    public static Rect GetForegroundMonitorBounds(Visual? dpiVisual = null)
+    {
+        var hwnd = GetForegroundWindow();
+        var hMonitor = hwnd != IntPtr.Zero
+            ? MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+            : MonitorFromWindow(IntPtr.Zero, MONITOR_DEFAULTTOPRIMARY);
+
+        if (hMonitor == IntPtr.Zero)
+        {
+            hMonitor = MonitorFromWindow(IntPtr.Zero, MONITOR_DEFAULTTOPRIMARY);
+        }
+
+        if (hMonitor != IntPtr.Zero)
+        {
+            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            if (GetMonitorInfoW(hMonitor, ref mi))
+            {
+                var widthPx = Math.Max(0, mi.rcMonitor.Right - mi.rcMonitor.Left);
+                var heightPx = Math.Max(0, mi.rcMonitor.Bottom - mi.rcMonitor.Top);
+                if (widthPx > 0 && heightPx > 0)
+                {
+                    double scaleX = 1.0;
+                    double scaleY = 1.0;
+
+                    if (TryGetMonitorDpi(hMonitor, hwnd, out var dpiX, out var dpiY))
+                    {
+                        scaleX = dpiX / 96.0;
+                        scaleY = dpiY / 96.0;
+                    }
+                    else if (dpiVisual is not null)
+                    {
+                        try
+                        {
+                            var visualDpi = VisualTreeHelper.GetDpi(dpiVisual);
+                            if (visualDpi.DpiScaleX > 0) scaleX = visualDpi.DpiScaleX;
+                            if (visualDpi.DpiScaleY > 0) scaleY = visualDpi.DpiScaleY;
+                        }
+                        catch
+                        {
+                            scaleX = 1.0;
+                            scaleY = 1.0;
+                        }
+                    }
+
+                    return new Rect(
+                        mi.rcMonitor.Left / scaleX,
+                        mi.rcMonitor.Top / scaleY,
+                        widthPx / scaleX,
+                        heightPx / scaleY);
+                }
+            }
+        }
+
+        return SystemParameters.PrimaryScreenWidth > 0 && SystemParameters.PrimaryScreenHeight > 0
+            ? new Rect(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight)
+            : SystemParameters.WorkArea;
+    }
 
     public static void MoveWindowToMonitor(Window window, MonitorBoundsInfo monitor)
     {

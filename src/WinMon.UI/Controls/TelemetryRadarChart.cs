@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using WinMon.UI.Services;
 
 namespace WinMon.UI.Controls;
 
@@ -10,16 +11,44 @@ public sealed class TelemetryRadarChart : FrameworkElement
     private IReadOnlyList<string> _labels = ["CPU", "GPU", "MEM", "VRAM", "DISK", "NET"];
     private bool _enableNeonGlow;
 
+    private bool _isThemeSubscribed;
+    private bool _themeCacheDirty = true;
+
+    private Brush _mutedBrush = Brushes.Gray;
+    private Brush _strokeBrush = Brushes.Orange;
+    private Brush _fillBrush = ControlRenderResources.FallbackThermalFill;
+    private Pen _webOuterPen = null!;
+    private Pen _webInnerPen = null!;
+    private Pen _axisPen = null!;
+    private Pen _glowPen = null!;
+    private Pen _corePen = null!;
+    private Typeface _labelTypeface = ControlRenderResources.DefaultTextSemiBold;
+
+    private double _cachedW = -1;
+    private double _cachedH = -1;
+    private int _cachedAxisCount = -1;
+    private StreamGeometry? _outerWebGeom;
+    private StreamGeometry? _innerWebGeom;
+    private StreamGeometry? _axesGeom;
+
+    private Point[] _dataPointScratch = new Point[8];
+
+    public TelemetryRadarChart()
+    {
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
     public IReadOnlyList<double> Values
     {
         get => _values;
-        set { _values = value; InvalidateVisual(); }
+        set { _values = value ?? []; InvalidateVisual(); }
     }
 
     public IReadOnlyList<string> Labels
     {
         get => _labels;
-        set { _labels = value; InvalidateVisual(); }
+        set { _labels = value ?? []; InvalidateVisual(); }
     }
 
     public bool EnableNeonGlow
@@ -28,85 +57,181 @@ public sealed class TelemetryRadarChart : FrameworkElement
         set { _enableNeonGlow = value; InvalidateVisual(); }
     }
 
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_isThemeSubscribed)
+        {
+            ThemeManager.SkinChanged += OnThemeSkinChanged;
+            _isThemeSubscribed = true;
+        }
+        _themeCacheDirty = true;
+        InvalidateVisual();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (_isThemeSubscribed)
+        {
+            ThemeManager.SkinChanged -= OnThemeSkinChanged;
+            _isThemeSubscribed = false;
+        }
+    }
+
+    private void OnThemeSkinChanged(WinMon.Contracts.Config.SkinId _)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            _themeCacheDirty = true;
+            InvalidateVisual();
+        }
+        else
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                _themeCacheDirty = true;
+                InvalidateVisual();
+            });
+        }
+    }
+
+    private void EnsureThemeCache()
+    {
+        if (!_themeCacheDirty) return;
+
+        var gridBrush = ControlRenderResources.ResolveFrozenBrush(this, "BrushStep6", Brushes.DimGray);
+        _mutedBrush = ControlRenderResources.ResolveFrozenBrush(this, "BrushStep11", Brushes.Gray);
+        _strokeBrush = ControlRenderResources.ResolveFrozenBrush(this, "BrushWarning9", Brushes.Orange);
+        _fillBrush = ControlRenderResources.ResolveFrozenBrush(this, "BrushThermalArea", ControlRenderResources.FallbackThermalFill);
+
+        _webOuterPen = ControlRenderResources.CreateFrozenPen(gridBrush, 0.7, opacity: 0.75);
+        _webInnerPen = ControlRenderResources.CreateFrozenPen(gridBrush, 0.7, opacity: 0.45);
+        _axisPen = ControlRenderResources.CreateFrozenPen(gridBrush, 0.7, opacity: 0.50);
+        _glowPen = ControlRenderResources.CreateFrozenPen(_strokeBrush, 4.5, lineJoin: PenLineJoin.Round, opacity: 0.28);
+        _corePen = ControlRenderResources.CreateFrozenPen(_strokeBrush, 1.6, lineJoin: PenLineJoin.Round);
+
+        var font = TryFindResource("ThemeHeroFont") as FontFamily;
+        _labelTypeface = ControlRenderResources.GetTypeface(font, FontWeights.SemiBold, preferDisplay: false);
+
+        _themeCacheDirty = false;
+    }
+
+    private void EnsureWebGeometry(double w, double h, int count, Point center, double radius)
+    {
+        if (Math.Abs(_cachedW - w) < 0.01 &&
+            Math.Abs(_cachedH - h) < 0.01 &&
+            _cachedAxisCount == count &&
+            _outerWebGeom is not null)
+        {
+            return;
+        }
+
+        _cachedW = w;
+        _cachedH = h;
+        _cachedAxisCount = count;
+
+        var innerWeb = new StreamGeometry();
+        using (var ctx = innerWeb.Open())
+        {
+            for (var ring = 1; ring <= 3; ring++)
+            {
+                var r = radius * (ring / 4.0);
+                for (var i = 0; i < count; i++)
+                {
+                    var pt = AxisPoint(center, r, i, count);
+                    if (i == 0) ctx.BeginFigure(pt, isFilled: false, isClosed: true);
+                    else ctx.LineTo(pt, isStroked: true, isSmoothJoin: false);
+                }
+            }
+        }
+        innerWeb.Freeze();
+        _innerWebGeom = innerWeb;
+
+        var outerWeb = new StreamGeometry();
+        using (var ctx = outerWeb.Open())
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var pt = AxisPoint(center, radius, i, count);
+                if (i == 0) ctx.BeginFigure(pt, isFilled: false, isClosed: true);
+                else ctx.LineTo(pt, isStroked: true, isSmoothJoin: false);
+            }
+        }
+        outerWeb.Freeze();
+        _outerWebGeom = outerWeb;
+
+        var axes = new StreamGeometry();
+        using (var ctx = axes.Open())
+        {
+            for (var i = 0; i < count; i++)
+            {
+                ctx.BeginFigure(center, isFilled: false, isClosed: false);
+                ctx.LineTo(AxisPoint(center, radius, i, count), isStroked: true, isSmoothJoin: false);
+            }
+        }
+        axes.Freeze();
+        _axesGeom = axes;
+    }
+
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
         var w = ActualWidth;
         var h = ActualHeight;
-        if (w < 80 || h < 80 || _values.Count < 3) return;
-
         var count = _values.Count;
+        if (w < 80 || h < 80 || count < 3) return;
+
         var center = new Point(w / 2.0, h / 2.0);
         var radius = Math.Min(w, h) / 2.0 - 26.0;
         if (radius <= 14) return;
 
-        var gridBrush = TryFindResource("BrushStep6") as Brush ?? Brushes.DimGray;
-        var mutedBrush = TryFindResource("BrushStep11") as Brush ?? Brushes.Gray;
-        var strokeBrush = TryFindResource("BrushWarning9") as Brush ?? Brushes.Orange;
-        var fillBrush = TryFindResource("BrushThermalArea") as Brush ?? new SolidColorBrush(Color.FromArgb(64, 255, 140, 26));
-        var font = TryFindResource("ThemeHeroFont") as FontFamily ?? new FontFamily("Segoe UI Variable Text, Microsoft YaHei UI");
+        EnsureThemeCache();
+        EnsureWebGeometry(w, h, count, center, radius);
+
+        if (_innerWebGeom is not null) dc.DrawGeometry(null, _webInnerPen, _innerWebGeom);
+        if (_outerWebGeom is not null) dc.DrawGeometry(null, _webOuterPen, _outerWebGeom);
+        if (_axesGeom is not null) dc.DrawGeometry(null, _axisPen, _axesGeom);
+
+        // Outer axis labels
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var tf = new Typeface(font, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
-
-        // 4 concentric polygon web rings
-        var webPen = new Pen(gridBrush, 0.7);
-        for (var ring = 1; ring <= 4; ring++)
+        var labelCount = Math.Min(count, _labels.Count);
+        for (var i = 0; i < labelCount; i++)
         {
-            var r = radius * (ring / 4.0);
-            var fig = new PathFigure { IsClosed = true, IsFilled = false };
-            for (var i = 0; i < count; i++)
-            {
-                var pt = AxisPoint(center, r, i, count);
-                if (i == 0) fig.StartPoint = pt;
-                else fig.Segments.Add(new LineSegment(pt, true));
-            }
-            dc.PushOpacity(ring == 4 ? 0.75 : 0.45);
-            dc.DrawGeometry(null, webPen, new PathGeometry([fig]));
-            dc.Pop();
-        }
-
-        // Radial axes & outer axis labels
-        for (var i = 0; i < count; i++)
-        {
-            var outer = AxisPoint(center, radius, i, count);
-            dc.PushOpacity(0.5);
-            dc.DrawLine(webPen, center, outer);
-            dc.Pop();
-
-            if (i < _labels.Count)
-            {
-                var labelPt = AxisPoint(center, radius + 13.0, i, count);
-                var ft = new FormattedText(_labels[i], CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, tf, 11.5, mutedBrush, dpi);
-                dc.DrawText(ft, new Point(labelPt.X - ft.Width / 2.0, labelPt.Y - ft.Height / 2.0));
-            }
+            var labelPt = AxisPoint(center, radius + 13.0, i, count);
+            var ft = new FormattedText(_labels[i], CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, _labelTypeface, 11.5, _mutedBrush, dpi);
+            dc.DrawText(ft, new Point(labelPt.X - ft.Width / 2.0, labelPt.Y - ft.Height / 2.0));
         }
 
         // Data polygon
-        var dataPts = new List<Point>(count);
-        var dataFig = new PathFigure { IsClosed = true, IsFilled = true };
-        for (var i = 0; i < count; i++)
+        if (_dataPointScratch.Length < count)
         {
-            var ratio = Math.Clamp(_values[i], 4.0, 100.0) / 100.0;
-            var pt = AxisPoint(center, radius * ratio, i, count);
-            dataPts.Add(pt);
-            if (i == 0) dataFig.StartPoint = pt;
-            else dataFig.Segments.Add(new LineSegment(pt, true));
+            _dataPointScratch = new Point[count];
         }
 
-        var dataGeom = new PathGeometry([dataFig]);
-        dc.DrawGeometry(fillBrush, null, dataGeom);
+        var dataGeom = new StreamGeometry();
+        using (var ctx = dataGeom.Open())
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var ratio = Math.Clamp(_values[i], 4.0, 100.0) / 100.0;
+                var pt = AxisPoint(center, radius * ratio, i, count);
+                _dataPointScratch[i] = pt;
+                if (i == 0) ctx.BeginFigure(pt, isFilled: true, isClosed: true);
+                else ctx.LineTo(pt, isStroked: true, isSmoothJoin: false);
+            }
+        }
+        dataGeom.Freeze();
+
+        dc.DrawGeometry(_fillBrush, null, dataGeom);
 
         if (_enableNeonGlow)
         {
-            dc.PushOpacity(0.28);
-            dc.DrawGeometry(null, new Pen(strokeBrush, 4.5) { LineJoin = PenLineJoin.Round }, dataGeom);
-            dc.Pop();
+            dc.DrawGeometry(null, _glowPen, dataGeom);
         }
-        dc.DrawGeometry(null, new Pen(strokeBrush, 1.6) { LineJoin = PenLineJoin.Round }, dataGeom);
+        dc.DrawGeometry(null, _corePen, dataGeom);
 
-        foreach (var pt in dataPts)
+        for (var i = 0; i < count; i++)
         {
-            dc.DrawEllipse(strokeBrush, null, pt, 2.5, 2.5);
+            dc.DrawEllipse(_strokeBrush, null, _dataPointScratch[i], 2.5, 2.5);
         }
     }
 

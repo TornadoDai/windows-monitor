@@ -136,13 +136,17 @@
 
                             <!-- Header -->
                             <Grid Grid.Row="0" Margin="0,0,0,6">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border Width="22" Height="22" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,8,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <DockPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,8,0">
                                         <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.4" Data="{StaticResource IconCpu}" />
                                     </Border>
-                                    <TextBlock x:Name="TxtWallCpuModel" Text="CPU" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" MaxWidth="240" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <Border HorizontalAlignment="Right" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="6,1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtWallCpuModel" Text="CPU" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <Border Grid.Column="1" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="6,1" VerticalAlignment="Center">
                                     <TextBlock x:Name="TxtWallThreadsTag" Text="16T" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" />
                                 </Border>
                             </Grid>
@@ -150,11 +154,11 @@
                             <!-- Dual Double-Ring Glowing Hardware Dials -->
                             <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,6">
                                 <controls:RadialRingGauge x:Name="RingWallCpu" Width="106" Height="106" RingThickness="7.5" ShowTicks="True"
-                                                          TrackBrush="{DynamicResource BrushStep4}" ArcBrush="{DynamicResource BrushAccent9}"
+                                                          TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushAccent9}"
                                                           CenterTextBrush="{DynamicResource BrushAccent11}"
                                                           CenterSubText="CPU LOAD" CenterText="0%" HorizontalAlignment="Center" />
                                 <controls:RadialRingGauge x:Name="RingWallCpuTemp" Width="106" Height="106" RingThickness="7.5" ShowTicks="True"
-                                                          TrackBrush="{DynamicResource BrushStep4}" ArcBrush="{DynamicResource BrushWarning9}"
+                                                          TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushWarning9}"
                                                           CenterTextBrush="{DynamicResource BrushWarning11}"
                                                           CenterSubText="CPU TEMP" CenterText="--" HorizontalAlignment="Center" />
                             </UniformGrid>
@@ -266,13 +270,32 @@
                             </controls:ChamferedPanel>
 
                             <controls:ChamferedPanel Grid.Column="2" IsChamfered="{DynamicResource UseChamferedPanels}">
-                                <Grid Margin="10,8">
+                                <Grid Margin="10,7">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="*" />
                                         <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
                                     <controls:MultiWaveScope Grid.Row="0" x:Name="BusOscilloscope" />
-                                    <Grid Grid.Row="1" Margin="2,4,2,0">
+                                    <UniformGrid Grid.Row="1" Columns="4" Margin="0,4,0,2">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushAccent9}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtScopeCh0" Text="CPU" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushSecondary9}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="TxtScopeCh1" Text="GPU" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushWarning9}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="DISK" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource BrushSuccess9}" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="NET" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                                        </StackPanel>
+                                    </UniformGrid>
+                                    <Grid Grid.Row="2" Margin="2,2,2,0">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.4" Data="{StaticResource IconTemp}" Margin="0,0,4,0" VerticalAlignment="Center" />
                                             <TextBlock x:Name="TxtCenterTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" />
@@ -300,25 +323,29 @@
 
                             <!-- Header -->
                             <Grid Grid.Row="0" Margin="0,0,0,6">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border Width="22" Height="22" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushSecondary9}" BorderThickness="0.5" Margin="0,0,8,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <DockPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushSecondary9}" BorderThickness="0.5" Margin="0,0,8,0">
                                         <Path Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.4" Data="{StaticResource IconGpu}" />
                                     </Border>
-                                    <TextBlock Text="GPU // GRAPHICS" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <Border HorizontalAlignment="Right" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushSecondary9}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="6,1" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtWallVramBadge" Text="8 GB" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" />
+                                    <TextBlock x:Name="TxtWallGpuModel" Text="GPU // GRAPHICS" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <Border Grid.Column="1" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushSecondary9}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="6,1" VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtWallVramBadge" Text="VRAM" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" />
                                 </Border>
                             </Grid>
 
                             <!-- Dual Double-Ring Glowing Hardware Dials -->
                             <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,6">
                                 <controls:RadialRingGauge x:Name="RingWallGpu" Width="106" Height="106" RingThickness="7.5" ShowTicks="True"
-                                                          TrackBrush="{DynamicResource BrushStep4}" ArcBrush="{DynamicResource BrushSecondary9}"
+                                                          TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushSecondary9}"
                                                           CenterTextBrush="{DynamicResource BrushSecondary11}"
                                                           CenterSubText="GPU LOAD" CenterText="0%" HorizontalAlignment="Center" />
                                 <controls:RadialRingGauge x:Name="RingWallGpuTemp" Width="106" Height="106" RingThickness="7.5" ShowTicks="True"
-                                                          TrackBrush="{DynamicResource BrushStep4}" ArcBrush="{DynamicResource BrushWarning9}"
+                                                          TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushWarning9}"
                                                           CenterTextBrush="{DynamicResource BrushWarning11}"
                                                           CenterSubText="GPU TEMP" CenterText="--" HorizontalAlignment="Center" />
                             </UniformGrid>

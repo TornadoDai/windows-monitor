@@ -1,6 +1,7 @@
 <Window x:Class="WinMon.UI.Views.FloatingWidgetWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WinMon.UI.Controls"
         Title="FloatingWidget"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -14,84 +15,119 @@
         MouseLeftButtonDown="Window_MouseLeftButtonDown"
         MouseLeftButtonUp="Window_MouseLeftButtonUp">
 
-    <Border Background="{DynamicResource BrushWidgetGlass}"
-            BorderBrush="{DynamicResource BrushCardBorder}"
-            BorderThickness="0.5"
-            CornerRadius="{DynamicResource RadiusCard}"
-            Padding="0"
-            MinWidth="226">
-        <Grid>
-            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
-            <StackPanel Margin="14,12">
-                <Grid Margin="0,0,0,10">
-                    <TextBlock Text="{DynamicResource StrAppTitle}"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource BrushStep11}"
-                               VerticalAlignment="Center" />
-                    <TextBlock x:Name="LockBadge"
-                               Text="已锁定"
-                               FontSize="12"
-                               Foreground="{DynamicResource BrushAccent11}"
-                               HorizontalAlignment="Right"
-                               VerticalAlignment="Center"
-                               Visibility="Collapsed" />
-                </Grid>
+    <Window.Resources>
+        <Style x:Key="HoverRevealPanelStyle" TargetType="StackPanel">
+            <Setter Property="Opacity" Value="0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, ElementName=RootContainer}" Value="True">
+                    <Setter Property="Opacity" Value="1" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
 
-                <StackPanel x:Name="RowCpu" Margin="0,0,0,8">
-                    <Grid Margin="0,0,0,3">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="52" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="CPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" x:Name="TxtCpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" x:Name="TxtCpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
-                    </Grid>
-                    <ProgressBar x:Name="BarCpu" Height="3" Maximum="100" Value="0" Foreground="{DynamicResource BrushAccent9}" />
-                </StackPanel>
+    <Grid x:Name="RootContainer">
+        <controls:ChamferedPanel IsChamfered="{DynamicResource UseChamferedPanels}"
+                                 ChamferSize="10"
+                                 Fill="{DynamicResource BrushWidgetGlass}"
+                                 MinWidth="242">
+            <StackPanel Margin="12,10,12,11">
+                <!-- Micro HUD Header with Hover-Reveal Lock & Close Controls -->
+                <Grid Margin="0,0,0,9">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="6" Height="6" CornerRadius="3" Background="{DynamicResource BrushSuccess9}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconActivity}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                        <TextBlock Text="WINMON" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        <Border x:Name="LockBadge" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="4,1" Margin="6,0,0,0" Visibility="Collapsed">
+                            <Path Width="9" Height="9" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconLock}" />
+                        </Border>
+                    </StackPanel>
 
-                <StackPanel x:Name="RowMemory" Margin="0,0,0,8">
-                    <Grid Margin="0,0,0,3">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="52" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="内存" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" x:Name="TxtMemPercent" Text="0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" x:Name="TxtMemUsed" Text="0 GB" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
-                    </Grid>
-                    <ProgressBar x:Name="BarMem" Height="3" Maximum="100" Value="0" Foreground="{DynamicResource BrushSuccess9}" />
-                </StackPanel>
-
-                <StackPanel x:Name="RowGpu" Margin="0,0,0,8">
-                    <Grid Margin="0,0,0,3">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="52" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="GPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" x:Name="TxtGpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" x:Name="TxtGpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
-                    </Grid>
-                    <ProgressBar x:Name="BarGpu" Height="3" Maximum="100" Value="0" Foreground="{DynamicResource BrushSecondary9}" />
-                </StackPanel>
-
-                <Grid x:Name="RowNetwork">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="52" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="网络" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <TextBlock x:Name="TxtNetRx" Text="↓ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,0,10,0" />
-                        <TextBlock x:Name="TxtNetTx" Text="↑ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource HoverRevealPanelStyle}">
+                        <Button x:Name="BtnToggleLock" Style="{StaticResource WidgetIconButtonStyle}" Margin="0,0,3,0" ToolTip="锁定或解锁位置" Click="BtnToggleLock_Click">
+                            <Path x:Name="LockBtnIcon" Width="11" Height="11" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" Data="{StaticResource IconUnlock}" />
+                        </Button>
+                        <Button x:Name="BtnCloseWidget" Style="{StaticResource WidgetIconButtonStyle}" ToolTip="隐藏悬浮窗" Click="BtnCloseWidget_Click">
+                            <Path Width="9" Height="9" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="{StaticResource IconClose}" />
+                        </Button>
                     </StackPanel>
                 </Grid>
+
+                <!-- CPU Row -->
+                <StackPanel x:Name="RowCpu" Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="20" Height="20" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,8,0">
+                            <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.5" Data="{StaticResource IconCpu}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="CPU" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" Width="34" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtCpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" x:Name="TxtCpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+                    <ProgressBar x:Name="BarCpu" Height="3.5" Maximum="100" Value="0" Foreground="{DynamicResource BrushAccent9}" />
+                </StackPanel>
+
+                <!-- Memory Row -->
+                <StackPanel x:Name="RowMemory" Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="20" Height="20" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushSuccess3}" BorderBrush="{DynamicResource BrushSuccess6}" BorderThickness="0.5" Margin="0,0,8,0">
+                            <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushSuccess11}" StrokeThickness="1.5" Data="{StaticResource IconRam}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="RAM" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" Width="34" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtMemPercent" Text="0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" x:Name="TxtMemUsed" Text="0 GB" Style="{StaticResource TabularCaptionStyle}" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+                    <ProgressBar x:Name="BarMem" Height="3.5" Maximum="100" Value="0" Foreground="{DynamicResource BrushSuccess9}" />
+                </StackPanel>
+
+                <!-- GPU Row -->
+                <StackPanel x:Name="RowGpu" Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="20" Height="20" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushSecondary3}" BorderBrush="{DynamicResource BrushSecondary6}" BorderThickness="0.5" Margin="0,0,8,0">
+                            <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushSecondary11}" StrokeThickness="1.5" Data="{StaticResource IconGpu}" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="GPU" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" Width="34" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtGpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" x:Name="TxtGpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </Grid>
+                    <ProgressBar x:Name="BarGpu" Height="3.5" Maximum="100" Value="0" Foreground="{DynamicResource BrushSecondary9}" />
+                </StackPanel>
+
+                <!-- Network Row -->
+                <Grid x:Name="RowNetwork">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="20" Height="20" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushWarning3}" BorderBrush="{DynamicResource BrushWarning6}" BorderThickness="0.5" Margin="0,0,8,0">
+                        <Path Width="11" Height="11" Stretch="Uniform" Stroke="{DynamicResource BrushWarning11}" StrokeThickness="1.5" Data="{StaticResource IconNetwork}" />
+                    </Border>
+                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtNetRx" Text="↓ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Left" />
+                        <TextBlock x:Name="TxtNetTx" Text="↑ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                    </Grid>
+                </Grid>
             </StackPanel>
-        </Grid>
-    </Border>
+        </controls:ChamferedPanel>
+    </Grid>
 </Window>

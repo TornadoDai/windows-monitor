@@ -60,6 +60,8 @@ public sealed class WebhookConfig
 
 public sealed class AutomationConfig
 {
+    public bool AllowRunScript { get; set; } = false;
+    public List<string> AllowedScriptDirectories { get; set; } = [];
     public WebhookConfig Webhook { get; set; } = new();
     public List<AlertRuleConfig> Rules { get; set; } = CreateDefaultRules();
 
