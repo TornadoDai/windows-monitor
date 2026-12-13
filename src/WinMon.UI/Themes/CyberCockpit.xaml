@@ -38,6 +38,9 @@
     <Color x:Key="ColorDanger11">#FF949D</Color>
 
     <Color x:Key="ColorWidgetGlass">#EB1A191B</Color>
+    <Color x:Key="ColorAreaCpuFill">#2B00A2C7</Color>
+    <Color x:Key="ColorAreaMemFill">#2429A383</Color>
+    <Color x:Key="ColorAreaGpuFill">#265B5BD6</Color>
 
     <SolidColorBrush x:Key="BrushStep1" Color="{StaticResource ColorStep1}" />
     <SolidColorBrush x:Key="BrushStep2" Color="{StaticResource ColorStep2}" />
@@ -49,6 +52,8 @@
     <SolidColorBrush x:Key="BrushStep8" Color="{StaticResource ColorStep8}" />
     <SolidColorBrush x:Key="BrushStep11" Color="{StaticResource ColorStep11}" />
     <SolidColorBrush x:Key="BrushStep12" Color="{StaticResource ColorStep12}" />
+    <SolidColorBrush x:Key="BrushCardBorder" Color="{StaticResource ColorAccent6}" />
+    <SolidColorBrush x:Key="BrushSidebarBg" Color="{StaticResource ColorStep2}" />
 
     <SolidColorBrush x:Key="BrushAccent3" Color="{StaticResource ColorAccent3}" />
     <SolidColorBrush x:Key="BrushAccent6" Color="{StaticResource ColorAccent6}" />
@@ -75,4 +80,8 @@
     <SolidColorBrush x:Key="BrushDanger11" Color="{StaticResource ColorDanger11}" />
 
     <SolidColorBrush x:Key="BrushWidgetGlass" Color="{StaticResource ColorWidgetGlass}" />
+    <SolidColorBrush x:Key="BrushOnAccent" Color="#FCFCFD" />
+    <SolidColorBrush x:Key="BrushAreaCpuFill" Color="{StaticResource ColorAreaCpuFill}" />
+    <SolidColorBrush x:Key="BrushAreaMemFill" Color="{StaticResource ColorAreaMemFill}" />
+    <SolidColorBrush x:Key="BrushAreaGpuFill" Color="{StaticResource ColorAreaGpuFill}" />
 </ResourceDictionary>

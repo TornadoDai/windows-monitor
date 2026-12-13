@@ -5,50 +5,63 @@
              SnapsToDevicePixels="True">
 
     <Grid>
-        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
             <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="应用使用行为追踪模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,12" />
+                <TextBlock Text="应用使用行为追踪模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,14" />
                 <Button x:Name="BtnEnableModule" Content="启用应用行为模块" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableModule_Click" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
 
-        <ScrollViewer x:Name="ActivePanel" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0" Visibility="Collapsed">
-            <StackPanel>
-                <UniformGrid Columns="3" Margin="0,0,0,12">
-                    <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,8,0">
+        <Grid x:Name="ActivePanel" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                <UniformGrid Columns="3" Margin="0,0,0,14">
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,6,0">
                         <StackPanel>
                             <TextBlock Text="今日活跃时长" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                            <TextBlock x:Name="TxtActiveTime" Text="0 分钟" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,2" />
+                            <TextBlock x:Name="TxtActiveTime" Text="0 秒" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0">
                         <StackPanel>
                             <TextBlock Text="今日空闲与锁屏" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                            <TextBlock x:Name="TxtIdleTime" Text="0 分钟" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,6,0,2" />
+                            <TextBlock x:Name="TxtIdleTime" Text="0 秒" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource FlatCardStyle}" Margin="8,0,0,0">
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="6,0,0,0">
                         <StackPanel>
-                            <TextBlock Text="当前状态" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                            <TextBlock x:Name="TxtCurrentApp" Text="--" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" Margin="0,10,0,2" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="当前前台应用" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                            <TextBlock x:Name="TxtCurrentApp" Text="--" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" Margin="0,12,0,0" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
 
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource SegmentedTrackStyle}" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="SegRanking" Content="使用时长排行" Style="{StaticResource SegmentedRadioStyle}" IsChecked="True" Checked="Seg_Checked" />
+                        <RadioButton x:Name="SegTimeline" Content="窗口切换记录" Style="{StaticResource SegmentedRadioStyle}" Checked="Seg_Checked" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <ScrollViewer x:Name="ViewRanking" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                <Border Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
-                        <TextBlock Text="应用使用时长排行" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                        <TextBlock Text="今日应用活跃分布" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
                         <ItemsControl x:Name="SummaryList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Padding="10,8">
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
                                         <StackPanel>
-                                            <Grid>
+                                            <Grid Margin="0,0,0,6">
                                                 <TextBlock Text="{Binding ProcessName}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
-                                                <TextBlock Text="{Binding DurationText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding DurationText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                             </Grid>
-                                            <ProgressBar Value="{Binding SharePercent}" Maximum="100" Height="4" Margin="0,6,0,0"
-                                                         Background="{DynamicResource BrushStep5}" Foreground="{DynamicResource BrushAccent9}" BorderThickness="0" />
+                                            <ProgressBar Value="{Binding SharePercent}" Maximum="100" Foreground="{DynamicResource BrushAccent9}" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
@@ -56,23 +69,37 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+            </ScrollViewer>
 
+            <ScrollViewer x:Name="ViewTimeline" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
                 <Border Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
                         <TextBlock Text="近期窗口切换记录" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="110" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="应用名称" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="1" Text="窗口标题" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="2" Text="持续时长" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
                         <ItemsControl x:Name="SessionsList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="150" />
+                                                <ColumnDefinition Width="160" />
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="110" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Text="{Binding ProcessName}" FontSize="14" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Column="1" Text="{Binding WindowTitle}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="12" Foreground="{DynamicResource BrushAccent11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushAccent11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -80,7 +107,7 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-            </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

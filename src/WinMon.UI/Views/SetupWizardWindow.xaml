@@ -41,11 +41,13 @@
                 <Border Style="{StaticResource FlatCardStyle}" Padding="14">
                     <StackPanel>
                         <TextBlock Text="3. 默认界面皮肤" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,8" />
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton x:Name="RadPrecisionDark" Content="精密深色" IsChecked="True" Foreground="{DynamicResource BrushStep12}" FontSize="12" Margin="0,0,16,0" />
-                            <RadioButton x:Name="RadCyberCockpit" Content="赛博监控舱" Foreground="{DynamicResource BrushStep12}" FontSize="12" Margin="0,0,16,0" />
-                            <RadioButton x:Name="RadPrecisionLight" Content="精密浅色" Foreground="{DynamicResource BrushStep12}" FontSize="12" />
-                        </StackPanel>
+                        <Border Style="{StaticResource SegmentedTrackStyle}" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="RadPrecisionDark" Content="精密深色" Style="{StaticResource SegmentedRadioStyle}" IsChecked="True" />
+                                <RadioButton x:Name="RadCyberCockpit" Content="赛博监控舱" Style="{StaticResource SegmentedRadioStyle}" />
+                                <RadioButton x:Name="RadPrecisionLight" Content="精密浅色" Style="{StaticResource SegmentedRadioStyle}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
             </StackPanel>

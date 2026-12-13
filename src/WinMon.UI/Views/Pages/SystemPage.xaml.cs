@@ -42,10 +42,10 @@ public partial class SystemPage : UserControl
             .ToList();
 
         StartupList.ItemsSource = details.StartupItems;
-        PeripheralsList.ItemsSource = details.Peripherals.Take(30).ToList();
+        PeripheralsList.ItemsSource = details.Peripherals.Take(40).ToList();
 
         EventsList.ItemsSource = details.RecentErrors
-            .Take(20)
+            .Take(30)
             .Select(e => new EventVm(
                 $"{e.LogName} | {e.Source} ({e.EventId})",
                 DateTimeOffset.FromUnixTimeMilliseconds(e.TimestampUtcMs).ToLocalTime().ToString("MM-dd HH:mm"),
@@ -53,6 +53,16 @@ public partial class SystemPage : UserControl
             .ToList();
 
         RenderServices();
+    }
+
+    private void Seg_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ViewPower.Visibility = ReferenceEquals(sender, SegPower) ? Visibility.Visible : Visibility.Collapsed;
+        ViewServices.Visibility = ReferenceEquals(sender, SegServices) ? Visibility.Visible : Visibility.Collapsed;
+        ViewStartup.Visibility = ReferenceEquals(sender, SegStartup) ? Visibility.Visible : Visibility.Collapsed;
+        ViewEvents.Visibility = ReferenceEquals(sender, SegEvents) ? Visibility.Visible : Visibility.Collapsed;
+        TxtSvcFilter.Visibility = ReferenceEquals(sender, SegServices) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RenderServices()
@@ -64,7 +74,7 @@ public partial class SystemPage : UserControl
             .Where(s => string.IsNullOrEmpty(filter) ||
                         s.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                         s.ServiceName.Contains(filter, StringComparison.OrdinalIgnoreCase))
-            .Take(60)
+            .Take(80)
             .Select(s => new ServiceVm(s.ServiceName, s.DisplayName, s.Status, !s.IsProtected))
             .ToList();
     }

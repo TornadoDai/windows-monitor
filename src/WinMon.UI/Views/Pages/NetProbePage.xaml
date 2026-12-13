@@ -5,26 +5,21 @@
              SnapsToDevicePixels="True">
 
     <Grid>
-        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
             <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="网络质量探测模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,12" />
+                <TextBlock Text="网络质量探测模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,14" />
                 <Button x:Name="BtnEnableModule" Content="启用网络质量探测模块" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableModule_Click" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
 
-        <ScrollViewer x:Name="ActivePanel" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0" Visibility="Collapsed">
+        <ScrollViewer x:Name="ActivePanel" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
             <StackPanel>
                 <!-- Add Target Bar -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
                     <Grid>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="新增探测目标" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <TextBox x:Name="TxtTargetName" Width="120" FontSize="14" Padding="8,4" Margin="0,0,6,0"
-                                     Background="{DynamicResource BrushStep3}" Foreground="{DynamicResource BrushStep12}"
-                                     BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Text="自定义目标" />
-                            <TextBox x:Name="TxtTargetHost" Width="180" FontSize="14" Padding="8,4" Margin="0,0,8,0"
-                                     Background="{DynamicResource BrushStep3}" Foreground="{DynamicResource BrushStep12}"
-                                     BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Text="8.8.8.8" />
+                            <TextBox x:Name="TxtTargetName" Width="130" FontSize="12" Margin="0,0,8,0" Tag="目标名称" />
+                            <TextBox x:Name="TxtTargetHost" Width="190" FontSize="12" Margin="0,0,10,0" Tag="IP 或域名 (如 8.8.8.8)" />
                             <Button Content="添加 ICMP 目标" Style="{StaticResource PrimaryButtonStyle}" Click="BtnAddTarget_Click" />
                         </StackPanel>
                         <TextBlock x:Name="TxtProbeMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -32,31 +27,30 @@
                 </Border>
 
                 <!-- Target Results -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
                     <StackPanel>
-                        <TextBlock Text="延迟与丢包监控" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                        <TextBlock Text="延迟与丢包监控" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
                         <ItemsControl x:Name="TargetsList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8" Padding="12,10">
+                                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8" Padding="14,12">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="180" />
+                                                <ColumnDefinition Width="96" />
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="70" />
+                                                <ColumnDefinition Width="68" />
                                             </Grid.ColumnDefinitions>
 
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                                                <TextBlock Text="{Binding HostLabel}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                                <TextBlock Text="{Binding HostLabel}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
                                             </StackPanel>
 
-                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding CurrentText}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" Margin="0,0,18,0" />
-                                                <TextBlock Text="{Binding StatsText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding CurrentText}" FontSize="18" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding StatsText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
 
-                                            <Button Grid.Column="2" Content="移除" Style="{StaticResource ActionButtonStyle}" Padding="8,4" FontSize="12"
+                                            <Button Grid.Column="3" Content="移除" Style="{StaticResource ActionButtonStyle}" Padding="10,4"
                                                     Tag="{Binding Id}" Click="BtnRemoveTarget_Click" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
@@ -70,29 +64,29 @@
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <Border Grid.Column="0" Style="{StaticResource FlatCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="Wi-Fi 状态" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
-                            <TextBlock x:Name="TxtWifiSsid" Text="未连接" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,4" />
-                            <TextBlock x:Name="TxtWifiSignal" Text="信号 -- | -- dBm" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,0,4" />
-                            <TextBlock x:Name="TxtWifiRate" Text="速率 --" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                            <TextBlock Text="无线网络状态" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
+                            <TextBlock x:Name="TxtWifiSsid" Text="未连接" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,6" />
+                            <TextBlock x:Name="TxtWifiSignal" Text="信号 -- | -- dBm" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" Margin="0,0,0,4" />
+                            <TextBlock x:Name="TxtWifiRate" Text="速率 --" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                         </StackPanel>
                     </Border>
 
                     <Border Grid.Column="2" Style="{StaticResource FlatCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="网络接口与 IP" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                            <TextBlock Text="网络接口与地址" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
                             <ItemsControl x:Name="InterfacesList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Padding="10,6">
+                                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,8">
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource BrushStep12}" />
-                                                <TextBlock Text="{Binding IpSummary}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
+                                                <TextBlock Text="{Binding IpSummary}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>

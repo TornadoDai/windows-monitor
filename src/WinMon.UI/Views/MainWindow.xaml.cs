@@ -63,9 +63,27 @@ public partial class MainWindow : Window
         _settingsPage = new SettingsPage(client, onSkinChanged, cfg => _ = onConfigUpdated(cfg), onRunWizard);
 
         PageHost.Content = _overviewPage;
+        TxtPageTitle.Text = "概览";
         UpdateSidebarMeta(ThemeManager.CurrentSkin);
         ThemeManager.SkinChanged += UpdateSidebarMeta;
         Closed += (_, _) => ThemeManager.SkinChanged -= UpdateSidebarMeta;
+    }
+
+    public void SelectTabForCapture(TabKind tab)
+    {
+        switch (tab)
+        {
+            case TabKind.Overview: NavOverview.IsChecked = true; break;
+            case TabKind.Hardware: NavHardware.IsChecked = true; break;
+            case TabKind.ProcessNet: NavProcessNet.IsChecked = true; break;
+            case TabKind.Activity: NavActivity.IsChecked = true; break;
+            case TabKind.SystemInfo: NavSystem.IsChecked = true; break;
+            case TabKind.NetProbe: NavNetProbe.IsChecked = true; break;
+            case TabKind.History: NavHistory.IsChecked = true; break;
+            case TabKind.Alerts: NavAlerts.IsChecked = true; break;
+            case TabKind.Modules: NavModules.IsChecked = true; break;
+            case TabKind.Settings: NavSettings.IsChecked = true; break;
+        }
     }
 
     public void UpdateSidebarMeta(SkinId skin)
@@ -129,16 +147,16 @@ public partial class MainWindow : Window
     {
         if (!IsLoaded) return;
 
-        if (ReferenceEquals(sender, NavOverview)) { ActiveTab = TabKind.Overview; PageHost.Content = _overviewPage; }
-        else if (ReferenceEquals(sender, NavHardware)) { ActiveTab = TabKind.Hardware; PageHost.Content = _hardwarePage; }
-        else if (ReferenceEquals(sender, NavProcessNet)) { ActiveTab = TabKind.ProcessNet; PageHost.Content = _processNetPage; }
-        else if (ReferenceEquals(sender, NavActivity)) { ActiveTab = TabKind.Activity; PageHost.Content = _activityPage; }
-        else if (ReferenceEquals(sender, NavSystem)) { ActiveTab = TabKind.SystemInfo; PageHost.Content = _systemPage; }
-        else if (ReferenceEquals(sender, NavNetProbe)) { ActiveTab = TabKind.NetProbe; PageHost.Content = _netProbePage; }
-        else if (ReferenceEquals(sender, NavHistory)) { ActiveTab = TabKind.History; PageHost.Content = _historyPage; }
-        else if (ReferenceEquals(sender, NavAlerts)) { ActiveTab = TabKind.Alerts; PageHost.Content = _alertsPage; }
-        else if (ReferenceEquals(sender, NavModules)) { ActiveTab = TabKind.Modules; PageHost.Content = _modulesPage; }
-        else if (ReferenceEquals(sender, NavSettings)) { ActiveTab = TabKind.Settings; PageHost.Content = _settingsPage; }
+        if (ReferenceEquals(sender, NavOverview)) { ActiveTab = TabKind.Overview; TxtPageTitle.Text = "概览"; PageHost.Content = _overviewPage; }
+        else if (ReferenceEquals(sender, NavHardware)) { ActiveTab = TabKind.Hardware; TxtPageTitle.Text = "硬件与风扇"; PageHost.Content = _hardwarePage; }
+        else if (ReferenceEquals(sender, NavProcessNet)) { ActiveTab = TabKind.ProcessNet; TxtPageTitle.Text = "进程与网络"; PageHost.Content = _processNetPage; }
+        else if (ReferenceEquals(sender, NavActivity)) { ActiveTab = TabKind.Activity; TxtPageTitle.Text = "应用时长"; PageHost.Content = _activityPage; }
+        else if (ReferenceEquals(sender, NavSystem)) { ActiveTab = TabKind.SystemInfo; TxtPageTitle.Text = "系统与外设"; PageHost.Content = _systemPage; }
+        else if (ReferenceEquals(sender, NavNetProbe)) { ActiveTab = TabKind.NetProbe; TxtPageTitle.Text = "网络探测"; PageHost.Content = _netProbePage; }
+        else if (ReferenceEquals(sender, NavHistory)) { ActiveTab = TabKind.History; TxtPageTitle.Text = "历史与导出"; PageHost.Content = _historyPage; }
+        else if (ReferenceEquals(sender, NavAlerts)) { ActiveTab = TabKind.Alerts; TxtPageTitle.Text = "告警与联动"; PageHost.Content = _alertsPage; }
+        else if (ReferenceEquals(sender, NavModules)) { ActiveTab = TabKind.Modules; TxtPageTitle.Text = "模块控制中心"; PageHost.Content = _modulesPage; }
+        else if (ReferenceEquals(sender, NavSettings)) { ActiveTab = TabKind.Settings; TxtPageTitle.Text = "设置"; PageHost.Content = _settingsPage; }
 
         _onTabChanged(ActiveTab);
     }

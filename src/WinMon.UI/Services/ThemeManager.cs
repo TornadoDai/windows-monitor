@@ -5,7 +5,13 @@ namespace WinMon.UI.Services;
 
 public static class ThemeManager
 {
-    private static ResourceDictionary? _currentSkinDict;
+    private static readonly string[] SkinFiles =
+    [
+        "Themes/PrecisionDark.xaml",
+        "Themes/CyberCockpit.xaml",
+        "Themes/PrecisionLight.xaml"
+    ];
+
     private static ResourceDictionary? _currentStringDict;
 
     public static SkinId CurrentSkin { get; private set; } = SkinId.PrecisionDark;
@@ -21,14 +27,17 @@ public static class ThemeManager
             _ => new Uri("Themes/PrecisionDark.xaml", UriKind.Relative)
         };
 
-        var dict = new ResourceDictionary { Source = uri };
         var merged = Application.Current.Resources.MergedDictionaries;
-        if (_currentSkinDict is not null)
+        for (var i = merged.Count - 1; i >= 0; i--)
         {
-            merged.Remove(_currentSkinDict);
+            var src = merged[i].Source?.OriginalString ?? string.Empty;
+            if (SkinFiles.Any(f => src.EndsWith(f, StringComparison.OrdinalIgnoreCase)))
+            {
+                merged.RemoveAt(i);
+            }
         }
-        merged.Insert(0, dict);
-        _currentSkinDict = dict;
+
+        merged.Insert(0, new ResourceDictionary { Source = uri });
         CurrentSkin = skin;
         SkinChanged?.Invoke(skin);
     }
@@ -39,12 +48,24 @@ public static class ThemeManager
             ? new Uri("Resources/Strings.en-US.xaml", UriKind.Relative)
             : new Uri("Resources/Strings.zh-CN.xaml", UriKind.Relative);
 
-        var dict = new ResourceDictionary { Source = uri };
         var merged = Application.Current.Resources.MergedDictionaries;
         if (_currentStringDict is not null)
         {
             merged.Remove(_currentStringDict);
         }
+        else
+        {
+            for (var i = merged.Count - 1; i >= 0; i--)
+            {
+                var src = merged[i].Source?.OriginalString ?? string.Empty;
+                if (src.Contains("Resources/Strings.", StringComparison.OrdinalIgnoreCase))
+                {
+                    merged.RemoveAt(i);
+                }
+            }
+        }
+
+        var dict = new ResourceDictionary { Source = uri };
         merged.Add(dict);
         _currentStringDict = dict;
     }

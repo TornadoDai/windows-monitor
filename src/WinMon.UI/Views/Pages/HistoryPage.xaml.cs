@@ -14,6 +14,7 @@ public partial class HistoryPage : UserControl
     private readonly Func<ModuleId, bool, Task> _onToggleModule;
     private readonly SupervisorClient _client;
     private IReadOnlyList<TelemetryPointDto> _points = [];
+    private string _granularity = "1s";
 
     public HistoryPage(Func<ModuleId, bool, Task> onToggleModule, SupervisorClient client)
     {
@@ -34,16 +35,15 @@ public partial class HistoryPage : UserControl
         if (ActivePanel.Visibility != Visibility.Visible) return;
 
         var metric = (CmbMetric.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "cpu.total";
-        var gran = (CmbGranularity.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "1s";
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var lookback = gran switch
+        var lookback = _granularity switch
         {
             "1m" => 86400L,
             "1h" => 86400L * 30,
             _ => 3600L
         };
 
-        var resp = await _client.QueryTelemetryHistoryAsync(new TelemetryHistoryRequest(metric, gran, now - lookback, now));
+        var resp = await _client.QueryTelemetryHistoryAsync(new TelemetryHistoryRequest(metric, _granularity, now - lookback, now));
         if (resp is null) return;
 
         _points = resp.Points;
@@ -52,13 +52,19 @@ public partial class HistoryPage : UserControl
             TxtAvg.Text = "--";
             TxtMin.Text = "--";
             TxtMax.Text = "--";
+            TxtAxisMax.Text = "--";
+            TxtAxisMin.Text = "--";
             TxtStatusMsg.Text = "暂无样本";
         }
         else
         {
+            var minVal = _points.Min(p => p.MinValue);
+            var maxVal = _points.Max(p => p.MaxValue);
             TxtAvg.Text = $"{_points.Average(p => p.AvgValue):F1}";
-            TxtMin.Text = $"{_points.Min(p => p.MinValue):F1}";
-            TxtMax.Text = $"{_points.Max(p => p.MaxValue):F1}";
+            TxtMin.Text = $"{minVal:F1}";
+            TxtMax.Text = $"{maxVal:F1}";
+            TxtAxisMax.Text = $"{maxVal:F1}";
+            TxtAxisMin.Text = $"{minVal:F1}";
             TxtStatusMsg.Text = $"样本数 {_points.Count}";
         }
         RenderChart();
@@ -71,21 +77,30 @@ public partial class HistoryPage : UserControl
         if (w <= 10 || h <= 10 || _points.Count == 0)
         {
             HistoryLine.Points = [];
+            HistoryArea.Points = [];
             return;
         }
 
         var min = _points.Min(p => p.AvgValue);
         var max = _points.Max(p => p.AvgValue);
         var span = Math.Max(1.0, max - min);
-        var pts = new PointCollection(_points.Count);
+        var linePts = new PointCollection(_points.Count);
+        var areaPts = new PointCollection(_points.Count + 2);
+        var baseline = h - 4;
+        areaPts.Add(new Point(4, baseline));
+
         for (var i = 0; i < _points.Count; i++)
         {
             var x = _points.Count > 1 ? (i / (double)(_points.Count - 1)) * (w - 8) + 4 : w / 2.0;
             var norm = (_points[i].AvgValue - min) / span;
-            var y = h - norm * (h - 12) - 6;
-            pts.Add(new Point(x, y));
+            var y = h - norm * (h - 14) - 7;
+            var pt = new Point(x, y);
+            linePts.Add(pt);
+            areaPts.Add(pt);
         }
-        HistoryLine.Points = pts;
+        areaPts.Add(new Point(w - 4, baseline));
+        HistoryLine.Points = linePts;
+        HistoryArea.Points = areaPts;
     }
 
     private async void BtnEnableModule_Click(object sender, RoutedEventArgs e)
@@ -98,6 +113,15 @@ public partial class HistoryPage : UserControl
     private async void Filter_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (IsLoaded) await RefreshAsync();
+    }
+
+    private async void Granularity_Checked(object sender, RoutedEventArgs e)
+    {
+        if (sender is RadioButton { Tag: string g })
+        {
+            _granularity = g;
+            if (IsLoaded) await RefreshAsync();
+        }
     }
 
     private async void BtnRefresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();

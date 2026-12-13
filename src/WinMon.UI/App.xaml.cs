@@ -1,4 +1,7 @@
+using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using WinMon.Contracts.Config;
 using WinMon.Contracts.Ipc;
@@ -66,14 +69,12 @@ public partial class App : Application
         _slowTimer.Start();
 
         var overlaysOnly = e.Args.Any(a => a == "--overlays-only");
-        var noWizard = e.Args.Any(a => a == "--no-wizard");
+        var captureIdx = Array.IndexOf(e.Args, "--capture-audit");
+        var captureDir = captureIdx >= 0 && captureIdx + 1 < e.Args.Length ? e.Args[captureIdx + 1] : null;
+
         if (!overlaysOnly)
         {
             OpenMainWindow();
-            if (!_config.FirstRunCompleted && !noWizard)
-            {
-                await RunSetupWizardAsync().ConfigureAwait(true);
-            }
         }
         else
         {
@@ -87,6 +88,60 @@ public partial class App : Application
 
         RefreshFastOnce();
         await RefreshSlowOnceAsync().ConfigureAwait(true);
+
+        if (!string.IsNullOrEmpty(captureDir))
+        {
+            await RunVisualAuditCaptureAsync(captureDir).ConfigureAwait(true);
+            ExitUiOnly();
+        }
+    }
+
+    private async Task RunVisualAuditCaptureAsync(string outDir)
+    {
+        if (_mainWindow is null) return;
+        Directory.CreateDirectory(outDir);
+
+        var origSkin = _config.Skin;
+        // Let live CorePerf populate a few sparkline samples
+        for (var i = 0; i < 6; i++)
+        {
+            await Task.Delay(550).ConfigureAwait(true);
+            RefreshFastOnce();
+        }
+        await RefreshSlowOnceAsync().ConfigureAwait(true);
+
+        async Task CaptureAsync(Views.MainWindow.TabKind tab, SkinId skin, string fileName)
+        {
+            ThemeManager.ApplySkin(skin);
+            _mainWindow!.SelectTabForCapture(tab);
+            await RefreshSlowOnceAsync().ConfigureAwait(true);
+            RefreshFastOnce();
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            await Task.Delay(180).ConfigureAwait(true);
+            _mainWindow.UpdateLayout();
+
+            var width = (int)Math.Ceiling(_mainWindow.ActualWidth);
+            var height = (int)Math.Ceiling(_mainWindow.ActualHeight);
+            if (width <= 0 || height <= 0) return;
+
+            var rtb = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(_mainWindow);
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(rtb));
+            await using var fs = File.Create(Path.Combine(outDir, fileName));
+            enc.Save(fs);
+        }
+
+        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionDark, "01_overview_precision_dark.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.CyberCockpit, "02_overview_cyber_cockpit.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionLight, "03_overview_precision_light.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Modules, SkinId.PrecisionDark, "04_modules_precision_dark.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Settings, SkinId.PrecisionDark, "05_settings_precision_dark.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Settings, SkinId.CyberCockpit, "06_settings_cyber_cockpit.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Hardware, SkinId.PrecisionDark, "07_hardware_precision_dark.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.ProcessNet, SkinId.PrecisionDark, "08_process_precision_dark.png").ConfigureAwait(true);
+
+        ThemeManager.ApplySkin(origSkin);
     }
 
     private Task<IpcResponse> HandleUiPipeRequestAsync(IpcRequest req, CancellationToken ct)

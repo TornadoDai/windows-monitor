@@ -1,9 +1,10 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Radix UI Colors: Slate Light + Blue Light + Grass/Amber/Crimson Light -->
-    <Color x:Key="ColorStep1">#FCFCFD</Color>
-    <Color x:Key="ColorStep2">#F9F9FB</Color>
+    <!-- Radix UI Colors: Slate Light + Blue Light + Indigo/Grass/Amber/Crimson Light -->
+    <!-- Canvas uses Slate Light 3 (#F0F0F3), Cards use Slate Light 1 (#FCFCFD) for Apple macOS Light contrast -->
+    <Color x:Key="ColorStep1">#F0F0F3</Color>
+    <Color x:Key="ColorStep2">#FCFCFD</Color>
     <Color x:Key="ColorStep3">#F0F0F3</Color>
     <Color x:Key="ColorStep4">#E8E8EC</Color>
     <Color x:Key="ColorStep5">#E0E1E6</Color>
@@ -19,8 +20,8 @@
     <Color x:Key="ColorAccent11">#0D74CE</Color>
     <Color x:Key="ColorAccent12">#113264</Color>
 
-    <Color x:Key="ColorSecondary9">#0090FF</Color>
-    <Color x:Key="ColorSecondary11">#0D74CE</Color>
+    <Color x:Key="ColorSecondary9">#3E63DD</Color>
+    <Color x:Key="ColorSecondary11">#3A5BC7</Color>
 
     <Color x:Key="ColorSuccess3">#EBF9EB</Color>
     <Color x:Key="ColorSuccess6">#B4DFC4</Color>
@@ -37,7 +38,10 @@
     <Color x:Key="ColorDanger9">#E93D82</Color>
     <Color x:Key="ColorDanger11">#CB1D63</Color>
 
-    <Color x:Key="ColorWidgetGlass">#F0F9F9FB</Color>
+    <Color x:Key="ColorWidgetGlass">#F2FCFCFD</Color>
+    <Color x:Key="ColorAreaCpuFill">#220090FF</Color>
+    <Color x:Key="ColorAreaMemFill">#2046A758</Color>
+    <Color x:Key="ColorAreaGpuFill">#1E3E63DD</Color>
 
     <SolidColorBrush x:Key="BrushStep1" Color="{StaticResource ColorStep1}" />
     <SolidColorBrush x:Key="BrushStep2" Color="{StaticResource ColorStep2}" />
@@ -49,6 +53,8 @@
     <SolidColorBrush x:Key="BrushStep8" Color="{StaticResource ColorStep8}" />
     <SolidColorBrush x:Key="BrushStep11" Color="{StaticResource ColorStep11}" />
     <SolidColorBrush x:Key="BrushStep12" Color="{StaticResource ColorStep12}" />
+    <SolidColorBrush x:Key="BrushCardBorder" Color="{StaticResource ColorStep6}" />
+    <SolidColorBrush x:Key="BrushSidebarBg" Color="{StaticResource ColorStep2}" />
 
     <SolidColorBrush x:Key="BrushAccent3" Color="{StaticResource ColorAccent3}" />
     <SolidColorBrush x:Key="BrushAccent6" Color="{StaticResource ColorAccent6}" />
@@ -75,4 +81,8 @@
     <SolidColorBrush x:Key="BrushDanger11" Color="{StaticResource ColorDanger11}" />
 
     <SolidColorBrush x:Key="BrushWidgetGlass" Color="{StaticResource ColorWidgetGlass}" />
+    <SolidColorBrush x:Key="BrushOnAccent" Color="#FCFCFD" />
+    <SolidColorBrush x:Key="BrushAreaCpuFill" Color="{StaticResource ColorAreaCpuFill}" />
+    <SolidColorBrush x:Key="BrushAreaMemFill" Color="{StaticResource ColorAreaMemFill}" />
+    <SolidColorBrush x:Key="BrushAreaGpuFill" Color="{StaticResource ColorAreaGpuFill}" />
 </ResourceDictionary>

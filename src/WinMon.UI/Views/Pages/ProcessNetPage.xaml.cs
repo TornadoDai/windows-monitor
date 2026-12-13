@@ -56,6 +56,14 @@ public partial class ProcessNetPage : UserControl
         RenderFiltered();
     }
 
+    private void Seg_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ViewProcs.Visibility = ReferenceEquals(sender, SegProcs) ? Visibility.Visible : Visibility.Collapsed;
+        ViewConns.Visibility = ReferenceEquals(sender, SegConns) ? Visibility.Visible : Visibility.Collapsed;
+        ViewFirewall.Visibility = ReferenceEquals(sender, SegFirewall) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void RenderFiltered()
     {
         if (_lastDetails is null) return;
@@ -78,8 +86,8 @@ public partial class ProcessNetPage : UserControl
                 $"PID {p.Pid} | PPID {p.ParentPid}",
                 $"{p.CpuPercent:F1}%",
                 FormatHelper.FormatMegabytes(p.WorkingSetBytes),
-                $"IO {FormatHelper.FormatSpeed(p.DiskReadBps + p.DiskWriteBps)}",
-                p.IsProtected ? "系统保护" : (p.IsBlockedByFirewall ? "已断网" : "普通进程"),
+                FormatHelper.FormatSpeed(p.DiskReadBps + p.DiskWriteBps),
+                p.IsProtected ? "系统保护" : (p.IsBlockedByFirewall ? "已断网" : "普通"),
                 !p.IsProtected,
                 !string.IsNullOrEmpty(p.ExePath) && !p.IsProtected,
                 p.IsBlockedByFirewall,
@@ -141,20 +149,13 @@ public partial class ProcessNetPage : UserControl
             var res = await _client.CleanMemoryAsync();
             TxtStatusMsg.Text = res?.Message ?? "内存清理失败";
         }
-        finally
-        {
-            BtnCleanMemory.IsEnabled = true;
-        }
+        finally { BtnCleanMemory.IsEnabled = true; }
     }
 
     private async void BtnKillProcess_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: ProcessRowVm vm }) return;
-        var confirm = MessageBox.Show(
-            $"确认结束进程 {vm.Name} (PID {vm.Pid}) 吗",
-            "操作确认",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
+        var confirm = MessageBox.Show($"确认结束进程 {vm.Name} (PID {vm.Pid}) 吗", "操作确认", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes) return;
 
         var resp = await _client.KillProcessAsync(vm.Pid, includeTree: false);
@@ -166,11 +167,7 @@ public partial class ProcessNetPage : UserControl
         if (sender is not Button { Tag: ProcessRowVm vm }) return;
         var block = !vm.IsBlocked;
         var actionText = block ? "阻断联网" : "恢复放行";
-        var confirm = MessageBox.Show(
-            $"确认对 {vm.Name} 执行{actionText}吗",
-            "防火墙确认",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
+        var confirm = MessageBox.Show($"确认对 {vm.Name} 执行{actionText}吗", "防火墙确认", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes) return;
 
         var resp = await _client.SetAppFirewallBlockAsync(vm.ExePath, block);
@@ -188,11 +185,7 @@ public partial class ProcessNetPage : UserControl
     {
         if (sender is not Button { Tag: NicRowVm vm }) return;
         var next = !vm.IsUp;
-        var confirm = MessageBox.Show(
-            $"确认{(next ? "启用" : "禁用")}网卡 {vm.Name} 吗",
-            "网卡确认",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
+        var confirm = MessageBox.Show($"确认{(next ? "启用" : "禁用")}网卡 {vm.Name} 吗", "网卡确认", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes) return;
 
         var resp = await _client.SetNicEnabledAsync(vm.Name, next);
@@ -202,11 +195,7 @@ public partial class ProcessNetPage : UserControl
     private async void BtnCloseTcp_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: NetworkConnectionDto conn }) return;
-        var confirm = MessageBox.Show(
-            $"确认断开连接 {conn.RemoteAddress}:{conn.RemotePort} 吗",
-            "连接确认",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
+        var confirm = MessageBox.Show($"确认断开连接 {conn.RemoteAddress}:{conn.RemotePort} 吗", "连接确认", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes) return;
 
         var resp = await _client.CloseTcpConnectionAsync(conn.LocalAddress, conn.LocalPort, conn.RemoteAddress, conn.RemotePort);

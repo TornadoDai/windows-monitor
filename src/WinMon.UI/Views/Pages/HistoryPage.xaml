@@ -5,20 +5,20 @@
              SnapsToDevicePixels="True">
 
     <Grid>
-        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
             <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="分级归档与时序库模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,12" />
+                <TextBlock Text="分级归档与时序库模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,14" />
                 <Button x:Name="BtnEnableModule" Content="启用分级归档模块" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableModule_Click" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
 
-        <ScrollViewer x:Name="ActivePanel" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0" Visibility="Collapsed">
+        <ScrollViewer x:Name="ActivePanel" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
             <StackPanel>
                 <!-- Filter & Export Bar -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
                     <Grid>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <ComboBox x:Name="CmbMetric" Width="170" FontSize="12" Margin="0,0,8,0" SelectionChanged="Filter_Changed">
+                            <ComboBox x:Name="CmbMetric" Width="170" Margin="0,0,10,0" SelectionChanged="Filter_Changed">
                                 <ComboBoxItem Content="cpu.total" IsSelected="True" />
                                 <ComboBoxItem Content="mem.used_percent" />
                                 <ComboBoxItem Content="gpu.3d_percent" />
@@ -26,58 +26,73 @@
                                 <ComboBoxItem Content="gpu.temp_c" />
                                 <ComboBoxItem Content="net.rx_bps" />
                             </ComboBox>
-                            <ComboBox x:Name="CmbGranularity" Width="110" FontSize="12" Margin="0,0,8,0" SelectionChanged="Filter_Changed">
-                                <ComboBoxItem Content="1s" IsSelected="True" />
-                                <ComboBoxItem Content="1m" />
-                                <ComboBoxItem Content="1h" />
-                            </ComboBox>
-                            <Button Content="刷新" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,0" Click="BtnRefresh_Click" />
+
+                            <Border Style="{StaticResource SegmentedTrackStyle}" Margin="0,0,10,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton x:Name="Seg1s" Content="1s" Tag="1s" Style="{StaticResource SegmentedRadioStyle}" IsChecked="True" Checked="Granularity_Checked" />
+                                    <RadioButton x:Name="Seg1m" Content="1m" Tag="1m" Style="{StaticResource SegmentedRadioStyle}" Checked="Granularity_Checked" />
+                                    <RadioButton x:Name="Seg1h" Content="1h" Tag="1h" Style="{StaticResource SegmentedRadioStyle}" Checked="Granularity_Checked" />
+                                </StackPanel>
+                            </Border>
+
+                            <Button Content="刷新" Style="{StaticResource ActionButtonStyle}" Margin="0,0,6,0" Click="BtnRefresh_Click" />
                             <Button Content="立即聚合" Style="{StaticResource ActionButtonStyle}" Click="BtnRollup_Click" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="导出 CSV" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,0" Click="BtnExportCsv_Click" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="导出 CSV" Style="{StaticResource ActionButtonStyle}" Margin="0,0,6,0" Click="BtnExportCsv_Click" />
                             <Button Content="导出 JSON" Style="{StaticResource PrimaryButtonStyle}" Click="BtnExportJson_Click" />
                         </StackPanel>
                     </Grid>
                 </Border>
 
                 <!-- Summary Stats -->
-                <UniformGrid Columns="3" Margin="0,0,0,12">
-                    <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,8,0">
+                <UniformGrid Columns="3" Margin="0,0,0,14">
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,6,0">
                         <StackPanel>
                             <TextBlock Text="区间均值" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                            <TextBlock x:Name="TxtAvg" Text="--" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" Margin="0,4,0,0" />
+                            <TextBlock x:Name="TxtAvg" Text="--" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0">
                         <StackPanel>
                             <TextBlock Text="区间最小值" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                            <TextBlock x:Name="TxtMin" Text="--" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" Margin="0,4,0,0" />
+                            <TextBlock x:Name="TxtMin" Text="--" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSuccess11}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource FlatCardStyle}" Margin="8,0,0,0">
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="6,0,0,0">
                         <StackPanel>
                             <TextBlock Text="区间最大值" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                            <TextBlock x:Name="TxtMax" Text="--" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushWarning11}" Margin="0,4,0,0" />
+                            <TextBlock x:Name="TxtMax" Text="--" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushWarning11}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
 
                 <!-- Trend Chart -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,12">
                             <TextBlock Text="历史趋势回溯" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                            <TextBlock x:Name="TxtStatusMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtStatusMsg" Text="" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
 
-                        <Border Style="{StaticResource InnerWellStyle}" Height="180" Padding="10">
-                            <Grid x:Name="ChartHost" ClipToBounds="True">
-                                <Line X1="0" Y1="40" X2="1200" Y2="40" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
-                                <Line X1="0" Y1="80" X2="1200" Y2="80" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
-                                <Line X1="0" Y1="120" X2="1200" Y2="120" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
-                                <Polyline x:Name="HistoryLine" Stroke="{DynamicResource BrushAccent9}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                        <Border Style="{StaticResource InnerWellStyle}" Height="210" Padding="12,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="48" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0" Margin="0,2,8,2">
+                                    <TextBlock x:Name="TxtAxisMax" Text="--" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Top" />
+                                    <TextBlock x:Name="TxtAxisMin" Text="--" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Bottom" />
+                                </Grid>
+                                <Grid Grid.Column="1" x:Name="ChartHost" ClipToBounds="True">
+                                    <Line X1="0" Y1="4" X2="1400" Y2="4" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
+                                    <Line X1="0" Y1="94" X2="1400" Y2="94" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
+                                    <Line X1="0" Y1="184" X2="1400" Y2="184" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" />
+                                    <Polygon x:Name="HistoryArea" Fill="{DynamicResource BrushAreaCpuFill}" />
+                                    <Polyline x:Name="HistoryLine" Stroke="{DynamicResource BrushAccent9}" StrokeThickness="1.75" StrokeLineJoin="Round" />
+                                </Grid>
                             </Grid>
                         </Border>
                     </StackPanel>

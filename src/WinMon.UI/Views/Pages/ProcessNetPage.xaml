@@ -5,40 +5,63 @@
              SnapsToDevicePixels="True">
 
     <Grid>
-        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
             <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="进程与网络控制模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,12" />
+                <TextBlock Text="进程与网络控制模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,14" />
                 <Button x:Name="BtnEnableModule" Content="启用进程与网络模块" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableModule_Click" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
 
-        <ScrollViewer x:Name="ActivePanel" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0" Visibility="Collapsed">
-            <StackPanel>
-                <!-- Action Bar -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
-                    <Grid>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="筛选" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox x:Name="TxtFilter" Width="220" FontSize="14" Padding="8,5"
-                                     Background="{DynamicResource BrushStep3}" Foreground="{DynamicResource BrushStep12}"
-                                     BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5"
-                                     TextChanged="TxtFilter_TextChanged" />
-                            <TextBlock x:Name="TxtStatusMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" Margin="14,0,0,0" />
-                        </StackPanel>
+        <Grid x:Name="ActivePanel" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button x:Name="BtnCleanMemory" Content="一键清理内存" Style="{StaticResource PrimaryButtonStyle}" Click="BtnCleanMemory_Click" />
+            <!-- Segmented Control + Search + Memory Clean -->
+            <Grid Grid.Row="0" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource SegmentedTrackStyle}" Margin="0,0,12,0">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="SegProcs" Content="进程排行" Style="{StaticResource SegmentedRadioStyle}" IsChecked="True" Checked="Seg_Checked" />
+                            <RadioButton x:Name="SegConns" Content="网络连接" Style="{StaticResource SegmentedRadioStyle}" Checked="Seg_Checked" />
+                            <RadioButton x:Name="SegFirewall" Content="防火墙与网卡" Style="{StaticResource SegmentedRadioStyle}" Checked="Seg_Checked" />
                         </StackPanel>
-                    </Grid>
-                </Border>
+                    </Border>
+                    <TextBox x:Name="TxtFilter" Width="210" FontSize="12" Tag="搜索进程名、PID 或端口" TextChanged="TxtFilter_TextChanged" />
+                    <TextBlock x:Name="TxtStatusMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                </StackPanel>
 
-                <!-- Processes Card -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+                <Button x:Name="BtnCleanMemory" Content="清理内存" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnCleanMemory_Click" />
+            </Grid>
+
+            <!-- Tab 1: Processes -->
+            <ScrollViewer x:Name="ViewProcs" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                <Border Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
                         <Grid Margin="0,0,0,10">
                             <TextBlock Text="活跃进程资源排行" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                            <TextBlock x:Name="TxtProcCount" Text="0 项" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtProcCount" Text="0 项" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
+
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="72" />
+                                    <ColumnDefinition Width="82" />
+                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="90" />
+                                    <ColumnDefinition Width="148" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="进程名称" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="1" Text="CPU" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="2" Text="内存" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="3" Text="磁盘读写" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="4" Text="状态" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="5" Text="控制" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
 
                         <ItemsControl x:Name="ProcessesList">
                             <ItemsControl.ItemTemplate>
@@ -47,27 +70,27 @@
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="2*" />
-                                                <ColumnDefinition Width="76" />
                                                 <ColumnDefinition Width="72" />
-                                                <ColumnDefinition Width="86" />
-                                                <ColumnDefinition Width="120" />
-                                                <ColumnDefinition Width="180" />
+                                                <ColumnDefinition Width="82" />
+                                                <ColumnDefinition Width="92" />
+                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="148" />
                                             </Grid.ColumnDefinitions>
 
                                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding SubLabel}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding SubLabel}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
 
-                                            <TextBlock Grid.Column="1" Text="{Binding CpuText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding MemText}" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="{Binding DiskText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding CpuText}" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding MemText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding DiskText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="4" Text="{Binding ProtectLabel}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
 
                                             <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                <Button Content="{Binding FirewallLabel}" Style="{StaticResource ActionButtonStyle}" Padding="8,4" FontSize="12" Margin="0,0,6,0"
+                                                <Button Content="{Binding FirewallLabel}" Style="{StaticResource ActionButtonStyle}" Padding="10,4" Margin="0,0,6,0"
                                                         IsEnabled="{Binding HasExePath}" Tag="{Binding}" Click="BtnToggleFirewall_Click" />
-                                                <Button Content="结束" Style="{StaticResource ActionButtonStyle}" Padding="8,4" FontSize="12"
+                                                <Button Content="结束" Style="{StaticResource ActionButtonStyle}" Padding="10,4"
                                                         IsEnabled="{Binding CanKill}" Tag="{Binding}" Click="BtnKillProcess_Click" />
                                             </StackPanel>
                                         </Grid>
@@ -77,28 +100,87 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+            </ScrollViewer>
 
-                <!-- Firewall Blocked & NIC Control -->
-                <Grid Margin="0,0,0,12">
+            <!-- Tab 2: Network Connections -->
+            <ScrollViewer x:Name="ViewConns" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
+                <Border Style="{StaticResource FlatCardStyle}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="活跃端口与网络连接" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                            <TextBlock x:Name="TxtConnCount" Text="0 项" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="58" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="104" />
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="72" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="协议" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="1" Text="本地端点" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="2" Text="远端端点" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="3" Text="状态" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="4" Text="所属进程" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="5" Text="操作" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
+
+                        <ItemsControl x:Name="ConnectionsList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,7">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="58" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="104" />
+                                                <ColumnDefinition Width="140" />
+                                                <ColumnDefinition Width="72" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding Protocol}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding LocalEndpoint}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding RemoteEndpoint}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding State}" FontSize="12" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="4" Text="{Binding ProcessName}" FontSize="12" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <Button Grid.Column="5" Content="断开" Style="{StaticResource ActionButtonStyle}" Padding="8,4"
+                                                    IsEnabled="{Binding CanClose}" Tag="{Binding Raw}" Click="BtnCloseTcp_Click" HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+
+            <!-- Tab 3: Firewall & NIC Control -->
+            <ScrollViewer x:Name="ViewFirewall" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <Border Grid.Column="0" Style="{StaticResource FlatCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="防火墙联网阻断规则" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                            <TextBlock Text="防火墙联网阻断规则" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
                             <ItemsControl x:Name="BlockedList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Padding="10,6">
+                                        <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8" Padding="12,8">
                                             <Grid>
                                                 <StackPanel Margin="0,0,76,0">
                                                     <TextBlock Text="{Binding RuleName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushDanger11}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding ExePath}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding ExePath}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                                 </StackPanel>
-                                                <Button Content="放行" Style="{StaticResource ActionButtonStyle}" Padding="8,4" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                <Button Content="放行" Style="{StaticResource ActionButtonStyle}" Padding="10,4" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                         Tag="{Binding ExePath}" Click="BtnUnblockRule_Click" />
                                             </Grid>
                                         </Border>
@@ -110,17 +192,17 @@
 
                     <Border Grid.Column="2" Style="{StaticResource FlatCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="网卡适配器控制" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                            <TextBlock Text="网卡适配器控制" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
                             <ItemsControl x:Name="AdaptersList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Padding="10,6">
+                                        <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,8" Padding="12,8">
                                             <Grid>
                                                 <StackPanel Margin="0,0,76,0">
-                                                    <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource BrushStep12}" />
-                                                    <TextBlock Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
+                                                    <TextBlock Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
                                                 </StackPanel>
-                                                <Button Content="{Binding ToggleLabel}" Style="{StaticResource ActionButtonStyle}" Padding="8,4" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                <Button Content="{Binding ToggleLabel}" Style="{StaticResource ActionButtonStyle}" Padding="10,4" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                         Tag="{Binding}" Click="BtnToggleNic_Click" />
                                             </Grid>
                                         </Border>
@@ -130,42 +212,7 @@
                         </StackPanel>
                     </Border>
                 </Grid>
-
-                <!-- Active Network Connections -->
-                <Border Style="{StaticResource FlatCardStyle}">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="活跃端口与网络连接" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                            <TextBlock x:Name="TxtConnCount" Text="0 项" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
-                        <ItemsControl x:Name="ConnectionsList">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="54" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="96" />
-                                                <ColumnDefinition Width="120" />
-                                                <ColumnDefinition Width="70" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding Protocol}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="1" Text="{Binding LocalEndpoint}" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding RemoteEndpoint}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="3" Text="{Binding State}" FontSize="12" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="4" Text="{Binding ProcessName}" FontSize="12" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                            <Button Grid.Column="5" Content="断开" Style="{StaticResource ActionButtonStyle}" Padding="6,3" FontSize="12"
-                                                    IsEnabled="{Binding CanClose}" Tag="{Binding Raw}" Click="BtnCloseTcp_Click" HorizontalAlignment="Right" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

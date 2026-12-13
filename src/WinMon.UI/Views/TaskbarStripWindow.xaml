@@ -21,13 +21,13 @@
             Padding="10,4">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
             <TextBlock Text="CPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,4,0" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtCpu" Text="0%" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" Margin="0,0,10,0" VerticalAlignment="Center" />
+            <TextBlock x:Name="TxtCpu" Text="0%" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" Margin="0,0,10,0" VerticalAlignment="Center" />
 
             <TextBlock Text="MEM" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,4,0" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtMem" Text="0%" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" Margin="0,0,10,0" VerticalAlignment="Center" />
+            <TextBlock x:Name="TxtMem" Text="0%" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" Margin="0,0,10,0" VerticalAlignment="Center" />
 
-            <TextBlock x:Name="TxtDown" Text="↓ 0 KB/s" FontSize="12" Foreground="{DynamicResource BrushStep12}" Margin="0,0,8,0" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtUp" Text="↑ 0 KB/s" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+            <TextBlock x:Name="TxtDown" Text="↓ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,0,8,0" VerticalAlignment="Center" />
+            <TextBlock x:Name="TxtUp" Text="↑ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
         </StackPanel>
     </Border>
 </Window>

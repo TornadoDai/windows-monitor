@@ -5,34 +5,50 @@
              SnapsToDevicePixels="True">
 
     <Grid>
-        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
             <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="智能告警与自动联动模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,12" />
+                <TextBlock Text="智能告警与自动联动模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,14" />
                 <Button x:Name="BtnEnableModule" Content="启用告警与联动模块" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableModule_Click" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
 
-        <ScrollViewer x:Name="ActivePanel" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0" Visibility="Collapsed">
-            <StackPanel>
-                <!-- Rules & Webhook -->
-                <Grid Margin="0,0,0,12">
+        <Grid x:Name="ActivePanel" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,14">
+                <Border Style="{StaticResource SegmentedTrackStyle}" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="SegRules" Content="规则与推送" Style="{StaticResource SegmentedRadioStyle}" IsChecked="True" Checked="Seg_Checked" />
+                        <RadioButton x:Name="SegAlertEvents" Content="告警事件" Style="{StaticResource SegmentedRadioStyle}" Checked="Seg_Checked" />
+                        <RadioButton x:Name="SegAudit" Content="操作审计日志" Style="{StaticResource SegmentedRadioStyle}" Checked="Seg_Checked" />
+                    </StackPanel>
+                </Border>
+                <TextBlock x:Name="TxtAlertMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- Tab 1: Rules & Webhook -->
+            <ScrollViewer x:Name="ViewRules" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
                     <Border Grid.Column="0" Style="{StaticResource FlatCardStyle}">
                         <StackPanel>
-                            <TextBlock Text="告警规则" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                            <TextBlock Text="告警联动规则" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
                             <ItemsControl x:Name="RulesList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Padding="10,8">
+                                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,10">
                                             <Grid>
-                                                <StackPanel Margin="0,0,50,0">
+                                                <StackPanel Margin="0,0,56,0">
                                                     <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
-                                                    <TextBlock Text="{Binding ConditionSummary}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                                    <TextBlock Text="{Binding ConditionSummary}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
                                                 </StackPanel>
                                                 <CheckBox Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding Enabled, Mode=OneWay}"
                                                           Tag="{Binding Id}" Click="RuleToggle_Click" HorizontalAlignment="Right" VerticalAlignment="Center" />
@@ -46,12 +62,13 @@
 
                     <Border Grid.Column="2" Style="{StaticResource FlatCardStyle}">
                         <StackPanel>
-                            <Grid Margin="0,0,0,10">
+                            <Grid Margin="0,0,0,12">
                                 <TextBlock Text="Webhook 推送渠道" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
                                 <CheckBox x:Name="ChkWebhookEnabled" Style="{StaticResource ToggleSwitchStyle}" HorizontalAlignment="Right" Click="WebhookOption_Click" />
                             </Grid>
 
-                            <ComboBox x:Name="CmbWebhookProvider" FontSize="12" Margin="0,0,0,8">
+                            <TextBlock Text="服务提供商" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="CmbWebhookProvider" Margin="0,0,0,10">
                                 <ComboBoxItem Content="WeCom" />
                                 <ComboBoxItem Content="DingTalk" />
                                 <ComboBoxItem Content="Telegram" />
@@ -59,37 +76,51 @@
                                 <ComboBoxItem Content="CustomJson" IsSelected="True" />
                             </ComboBox>
 
-                            <TextBox x:Name="TxtWebhookUrl" FontSize="12" Padding="8,6" Margin="0,0,0,8"
-                                     Background="{DynamicResource BrushStep3}" Foreground="{DynamicResource BrushStep12}"
-                                     BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" />
+                            <TextBlock Text="推送地址" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,0,4" />
+                            <TextBox x:Name="TxtWebhookUrl" FontSize="12" Tag="https://..." Margin="0,0,0,12" />
 
                             <StackPanel Orientation="Horizontal">
                                 <Button Content="保存渠道" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,0" Click="BtnSaveWebhook_Click" />
                                 <Button Content="发送测试" Style="{StaticResource PrimaryButtonStyle}" Click="BtnTestWebhook_Click" />
-                                <TextBlock x:Name="TxtAlertMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" Margin="12,0,0,0" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
                 </Grid>
+            </ScrollViewer>
 
-                <!-- Alert Events -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+            <!-- Tab 2: Alert Events -->
+            <ScrollViewer x:Name="ViewAlertEvents" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
+                <Border Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
                         <TextBlock Text="近期告警事件" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="136" />
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="200" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="触发时间" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="1" Text="规则名称" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="2" Text="指标读数" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="3" Text="执行动作" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
                         <ItemsControl x:Name="EventsList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="120" />
+                                                <ColumnDefinition Width="136" />
                                                 <ColumnDefinition Width="160" />
                                                 <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="180" />
+                                                <ColumnDefinition Width="200" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                            <TextBlock Grid.Column="0" Text="{Binding TimeText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                                             <TextBlock Grid.Column="1" Text="{Binding RuleName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushDanger11}" />
-                                            <TextBlock Grid.Column="2" Text="{Binding MetricSummary}" FontSize="12" Foreground="{DynamicResource BrushStep12}" />
+                                            <TextBlock Grid.Column="2" Text="{Binding MetricSummary}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" />
                                             <TextBlock Grid.Column="3" Text="{Binding ActionsTaken}" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
                                         </Grid>
                                     </Border>
@@ -98,24 +129,42 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+            </ScrollViewer>
 
-                <!-- Audit Logs -->
+            <!-- Tab 3: Audit Logs -->
+            <ScrollViewer x:Name="ViewAudit" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
                 <Border Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
                         <TextBlock Text="操作与联动审计日志" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="80" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="时间" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="1" Text="执行主体" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="2" Text="操作类型" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="3" Text="目标与详情" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="4" Text="结果" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
                         <ItemsControl x:Name="AuditsList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="116" />
-                                                <ColumnDefinition Width="140" />
+                                                <ColumnDefinition Width="130" />
+                                                <ColumnDefinition Width="150" />
                                                 <ColumnDefinition Width="120" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="80" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                            <TextBlock Grid.Column="0" Text="{Binding TimeText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                                             <TextBlock Grid.Column="1" Text="{Binding Actor}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Column="2" Text="{Binding ActionType}" FontSize="12" Foreground="{DynamicResource BrushAccent11}" />
                                             <TextBlock Grid.Column="3" Text="{Binding TargetDetail}" FontSize="12" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" />
@@ -127,7 +176,7 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-            </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

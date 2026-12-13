@@ -4,84 +4,111 @@
              UseLayoutRounding="True"
              SnapsToDevicePixels="True">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
         <StackPanel>
-            <!-- Top 4 KPI Cards -->
+            <!-- Top 4 Apple KPI Cards -->
             <UniformGrid Columns="4" Margin="0,0,0,12">
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,8,0">
+                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,6,0">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource StrCpuTitle}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtCpuValue" Text="0.0%" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,4" />
-                        <TextBlock x:Name="TxtCpuSub" Text="-- MHz" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock Text="{DynamicResource StrCpuTitle}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock x:Name="TxtCpuValue" Text="0.0%" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,8" />
+                        <ProgressBar x:Name="BarCpu" Value="0" Maximum="100" Foreground="{DynamicResource BrushAccent9}" Margin="0,0,0,8" />
+                        <TextBlock x:Name="TxtCpuSub" Text="-- MHz" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource StrMemoryTitle}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtMemValue" Text="0.0%" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" Margin="0,6,0,4" />
-                        <TextBlock x:Name="TxtMemSub" Text="0 / 0 GB" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock Text="{DynamicResource StrMemoryTitle}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock x:Name="TxtMemValue" Text="0.0%" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSuccess11}" Margin="0,6,0,8" />
+                        <ProgressBar x:Name="BarMem" Value="0" Maximum="100" Foreground="{DynamicResource BrushSuccess9}" Margin="0,0,0,8" />
+                        <TextBlock x:Name="TxtMemSub" Text="0 / 0 GB" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource StrGpuTitle}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtGpuValue" Text="0.0%" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" Margin="0,6,0,4" />
-                        <TextBlock x:Name="TxtGpuSub" Text="VRAM 0 / 0 GB" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock Text="{DynamicResource StrGpuTitle}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock x:Name="TxtGpuValue" Text="0.0%" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSecondary11}" Margin="0,6,0,8" />
+                        <ProgressBar x:Name="BarGpu" Value="0" Maximum="100" Foreground="{DynamicResource BrushSecondary9}" Margin="0,0,0,8" />
+                        <TextBlock x:Name="TxtGpuSub" Text="VRAM 0 / 0 GB" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource FlatCardStyle}" Margin="8,0,0,0">
+                <Border Style="{StaticResource FlatCardStyle}" Margin="6,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource StrNetworkTitle}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtNetDownValue" Text="0 KB/s" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,6,0,4" />
-                        <TextBlock x:Name="TxtNetUpSub" Text="上传 0 KB/s" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock Text="{DynamicResource StrNetworkTitle}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock x:Name="TxtNetDownValue" Text="0 KB/s" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,6,0,8" />
+                        <ProgressBar x:Name="BarNet" Value="0" Maximum="100" Foreground="{DynamicResource BrushStep8}" Margin="0,0,0,8" />
+                        <TextBlock x:Name="TxtNetUpSub" Text="上传 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                     </StackPanel>
                 </Border>
             </UniformGrid>
 
-            <!-- Sparkline Trend Card -->
+            <!-- Real-time Trend Filled Area Chart -->
             <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
                 <StackPanel>
                     <Grid Margin="0,0,0,10">
-                        <TextBlock Text="实时负载趋势" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                        <TextBlock Text="实时性能走势" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Border Width="10" Height="4" CornerRadius="2" Background="{DynamicResource BrushAccent9}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock Text="CPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,14,0" />
-                            <Border Width="10" Height="4" CornerRadius="2" Background="{DynamicResource BrushSuccess9}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock Text="内存" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,14,0" />
-                            <Border Width="10" Height="4" CornerRadius="2" Background="{DynamicResource BrushSecondary9}" Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBlock Text="GPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                            <Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource BrushAccent9}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="LegendCpu" Text="CPU 0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" Margin="0,0,16,0" />
+                            <Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource BrushSuccess9}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="LegendMem" Text="内存 0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" Margin="0,0,16,0" />
+                            <Border Width="8" Height="8" CornerRadius="4" Background="{DynamicResource BrushSecondary9}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="LegendGpu" Text="GPU 0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                         </StackPanel>
                     </Grid>
 
-                    <Border Style="{StaticResource InnerWellStyle}" Height="136" Padding="8">
-                        <Grid x:Name="ChartHost" ClipToBounds="True">
-                            <Line X1="0" Y1="30" X2="1200" Y2="30" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
-                            <Line X1="0" Y1="60" X2="1200" Y2="60" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
-                            <Line X1="0" Y1="90" X2="1200" Y2="90" Stroke="{DynamicResource BrushStep6}" StrokeThickness="0.5" StrokeDashArray="3,3" />
-                            <Polyline x:Name="LineCpu" Stroke="{DynamicResource BrushAccent9}" StrokeThickness="1.5" StrokeLineJoin="Round" />
-                            <Polyline x:Name="LineMem" Stroke="{DynamicResource BrushSuccess9}" StrokeThickness="1.5" StrokeLineJoin="Round" />
-                            <Polyline x:Name="LineGpu" Stroke="{DynamicResource BrushSecondary9}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                    <Border Style="{StaticResource InnerWellStyle}" Height="146" Padding="10,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0" Margin="0,2,6,2">
+                                <TextBlock Text="100%" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Top" />
+                                <TextBlock Text="50%" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                <TextBlock Text="0%" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Bottom" />
+                            </Grid>
+
+                            <Grid Grid.Column="1" x:Name="ChartHost" ClipToBounds="True">
+                                <Grid Margin="0,4,0,2">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Border Grid.Row="0" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0.5,0,0.5" Opacity="0.7" />
+                                    <Border Grid.Row="1" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Opacity="0.9" />
+                                </Grid>
+
+                                <Polygon x:Name="AreaMem" Fill="{DynamicResource BrushAreaMemFill}" />
+                                <Polygon x:Name="AreaGpu" Fill="{DynamicResource BrushAreaGpuFill}" />
+                                <Polygon x:Name="AreaCpu" Fill="{DynamicResource BrushAreaCpuFill}" />
+
+                                <Polyline x:Name="LineMem" Stroke="{DynamicResource BrushSuccess9}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                                <Polyline x:Name="LineGpu" Stroke="{DynamicResource BrushSecondary9}" StrokeThickness="1.5" StrokeLineJoin="Round" />
+                                <Polyline x:Name="LineCpu" Stroke="{DynamicResource BrushAccent9}" StrokeThickness="1.75" StrokeLineJoin="Round" />
+                            </Grid>
                         </Grid>
                     </Border>
                 </StackPanel>
             </Border>
 
-            <!-- Core Loads + Disk/Network Summary -->
-            <Grid Margin="0,0,0,12">
+            <!-- Bottom Split: Logical Cores + Storage & Network -->
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
                 <Border Grid.Column="0" Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,12">
                             <TextBlock Text="{DynamicResource StrPerCoreTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                            <TextBlock x:Name="TxtCpuModel" Text="" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="240" />
+                            <TextBlock x:Name="TxtCpuModel" Text="" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="220" />
                         </Grid>
                         <ItemsControl x:Name="CoreLoadsList">
                             <ItemsControl.ItemsPanel>
@@ -91,18 +118,13 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource InnerWellStyle}" Margin="3" Padding="8,6">
-                                        <StackPanel>
-                                            <Grid>
-                                                <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                                <TextBlock Text="{Binding ValueText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Right" />
-                                            </Grid>
-                                            <ProgressBar Value="{Binding Percent}" Maximum="100" Height="4" Margin="0,5,0,0"
-                                                         Background="{DynamicResource BrushStep5}"
-                                                         Foreground="{DynamicResource BrushAccent9}"
-                                                         BorderThickness="0" />
-                                        </StackPanel>
-                                    </Border>
+                                    <StackPanel Margin="6,5">
+                                        <Grid Margin="0,0,0,4">
+                                            <TextBlock Text="{Binding Label}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                                            <TextBlock Text="{Binding ValueText}" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <ProgressBar Value="{Binding Percent}" Maximum="100" Height="4" Foreground="{DynamicResource BrushAccent9}" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -111,37 +133,35 @@
 
                 <Border Grid.Column="2" Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,12">
                             <TextBlock Text="{DynamicResource StrDiskTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                            <TextBlock x:Name="TxtDiskIo" Text="读 0 MB/s | 写 0 MB/s" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtDiskIo" Text="读 0 MB/s | 写 0 MB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
+
                         <ItemsControl x:Name="DiskList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Padding="10,8">
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,6">
                                         <StackPanel>
-                                            <Grid>
+                                            <Grid Margin="0,0,0,5">
                                                 <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" />
-                                                <TextBlock Text="{Binding CapacityText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding CapacityText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                             </Grid>
-                                            <ProgressBar Value="{Binding UsedPercent}" Maximum="100" Height="4" Margin="0,6,0,0"
-                                                         Background="{DynamicResource BrushStep5}"
-                                                         Foreground="{DynamicResource BrushAccent9}"
-                                                         BorderThickness="0" />
+                                            <ProgressBar Value="{Binding UsedPercent}" Maximum="100" Foreground="{DynamicResource BrushAccent9}" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Text="{DynamicResource StrAdaptersTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,8,0,6" />
+                        <TextBlock Text="{DynamicResource StrAdaptersTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,10,0,4" />
                         <ItemsControl x:Name="AdapterList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Padding="10,6">
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="0,5">
                                         <Grid>
-                                            <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding RateText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding RateText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

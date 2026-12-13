@@ -42,12 +42,19 @@ public partial class ActivityPage : UserControl
             .ToList();
     }
 
+    private void Seg_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ViewRanking.Visibility = ReferenceEquals(sender, SegRanking) ? Visibility.Visible : Visibility.Collapsed;
+        ViewTimeline.Visibility = ReferenceEquals(sender, SegTimeline) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private static string FormatDuration(long sec)
     {
         if (sec >= 3600)
-            return $"{sec / 3600} 小时 {(sec % 3600) / 60} 分钟";
+            return $"{sec / 3600} 小时 {(sec % 3600) / 60} 分";
         if (sec >= 60)
-            return $"{sec / 60} 分钟 {sec % 60} 秒";
+            return $"{sec / 60} 分 {sec % 60} 秒";
         return $"{sec} 秒";
     }
 

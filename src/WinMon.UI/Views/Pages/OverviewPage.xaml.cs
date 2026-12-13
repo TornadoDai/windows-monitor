@@ -26,21 +26,30 @@ public partial class OverviewPage : UserControl
     public void UpdateSnapshot(CorePerfSnapshot snap, HardwareSnapshot hw)
     {
         TxtCpuValue.Text = $"{snap.CpuTotalPercent:F1}%";
+        BarCpu.Value = Math.Clamp(snap.CpuTotalPercent, 0, 100);
         var freqText = snap.CpuFrequencyMhz > 0 ? $"{snap.CpuFrequencyMhz:F0} MHz" : "-- MHz";
         TxtCpuSub.Text = hw.CpuPackageTempC > 0 ? $"{freqText} | {hw.CpuPackageTempC:F0} °C" : freqText;
 
         var memPct = snap.MemTotalBytes > 0 ? (snap.MemUsedBytes * 100.0 / snap.MemTotalBytes) : 0;
         TxtMemValue.Text = $"{memPct:F1}%";
+        BarMem.Value = Math.Clamp(memPct, 0, 100);
         TxtMemSub.Text = $"{FormatHelper.FormatBytes(snap.MemUsedBytes)} / {FormatHelper.FormatBytes(snap.MemTotalBytes)}";
 
         TxtGpuValue.Text = $"{snap.Gpu3DPercent:F1}%";
+        BarGpu.Value = Math.Clamp(snap.Gpu3DPercent, 0, 100);
         var vramText = snap.GpuVramTotalBytes > 0
-            ? $"VRAM {FormatHelper.FormatBytes(snap.GpuVramUsedBytes)} / {FormatHelper.FormatBytes(snap.GpuVramTotalBytes)}"
-            : $"VRAM {FormatHelper.FormatBytes(snap.GpuVramUsedBytes)}";
+            ? $"显存 {FormatHelper.FormatBytes(snap.GpuVramUsedBytes)} / {FormatHelper.FormatBytes(snap.GpuVramTotalBytes)}"
+            : $"显存 {FormatHelper.FormatBytes(snap.GpuVramUsedBytes)}";
         TxtGpuSub.Text = hw.GpuCoreTempC > 0 ? $"{vramText} | {hw.GpuCoreTempC:F0} °C" : vramText;
 
         TxtNetDownValue.Text = FormatHelper.FormatSpeed(snap.NetRxBytesPerSec);
+        var netMbps = (snap.NetRxBytesPerSec + snap.NetTxBytesPerSec) * 8.0 / 1_000_000.0;
+        BarNet.Value = Math.Clamp(netMbps, 0, 100);
         TxtNetUpSub.Text = $"上传 {FormatHelper.FormatSpeed(snap.NetTxBytesPerSec)}";
+
+        LegendCpu.Text = $"CPU {snap.CpuTotalPercent:F0}%";
+        LegendMem.Text = $"内存 {memPct:F0}%";
+        LegendGpu.Text = $"GPU {snap.Gpu3DPercent:F0}%";
 
         TxtDiskIo.Text = $"读 {FormatHelper.FormatSpeed(snap.DiskReadBytesPerSec)} | 写 {FormatHelper.FormatSpeed(snap.DiskWriteBytesPerSec)}";
 
@@ -58,7 +67,7 @@ public partial class OverviewPage : UserControl
         for (var i = 0; i < details.CoreLoads.Length; i++)
         {
             var val = details.CoreLoads[i];
-            cores.Add(new CoreItemVm($"C{i}", $"{val:F0}%", val));
+            cores.Add(new CoreItemVm($"核心 {i}", $"{val:F0}%", val));
         }
         CoreLoadsList.ItemsSource = cores;
 
@@ -97,25 +106,42 @@ public partial class OverviewPage : UserControl
         var h = ChartHost.ActualHeight;
         if (w <= 10 || h <= 10) return;
 
-        LineCpu.Points = BuildPoints(_cpuHistory, w, h);
-        LineMem.Points = BuildPoints(_memHistory, w, h);
-        LineGpu.Points = BuildPoints(_gpuHistory, w, h);
+        BuildSeries(_cpuHistory, w, h, out var cpuLine, out var cpuArea);
+        BuildSeries(_memHistory, w, h, out var memLine, out var memArea);
+        BuildSeries(_gpuHistory, w, h, out var gpuLine, out var gpuArea);
+
+        LineCpu.Points = cpuLine;
+        AreaCpu.Points = cpuArea;
+        LineMem.Points = memLine;
+        AreaMem.Points = memArea;
+        LineGpu.Points = gpuLine;
+        AreaGpu.Points = gpuArea;
     }
 
-    private static PointCollection BuildPoints(List<double> values, double width, double height)
+    private static void BuildSeries(
+        List<double> values,
+        double width,
+        double height,
+        out PointCollection linePts,
+        out PointCollection areaPts)
     {
-        var pts = new PointCollection(values.Count);
-        if (values.Count == 0) return pts;
+        linePts = new PointCollection(values.Count);
+        areaPts = new PointCollection(values.Count + 2);
+        if (values.Count == 0) return;
 
         var step = values.Count > 1 ? width / (MaxHistoryPoints - 1) : 0;
         var startX = width - (values.Count - 1) * step;
+        var baselineY = height - 2;
 
+        areaPts.Add(new Point(startX, baselineY));
         for (var i = 0; i < values.Count; i++)
         {
             var x = startX + i * step;
             var y = height - (values[i] / 100.0) * (height - 8) - 4;
-            pts.Add(new Point(x, y));
+            var pt = new Point(x, y);
+            linePts.Add(pt);
+            areaPts.Add(pt);
         }
-        return pts;
+        areaPts.Add(new Point(width, baselineY));
     }
 }

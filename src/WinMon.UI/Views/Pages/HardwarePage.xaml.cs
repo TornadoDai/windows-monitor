@@ -10,7 +10,7 @@ namespace WinMon.UI.Views.Pages;
 
 public partial class HardwarePage : UserControl
 {
-    public sealed record SmartVm(string Name, string TempText, string HealthText, string HoursText);
+    public sealed record SmartVm(string Name, string TempText, string HealthText, double HealthVal, string HoursText);
     public sealed record SensorVm(string HardwareName, string SensorName, string SensorType, string ValueText);
     public sealed record CurvePointVm(string TempLabel, string PercentLabel);
 
@@ -18,6 +18,7 @@ public partial class HardwarePage : UserControl
     private readonly Func<AppConfig, Task> _onSaveConfig;
     private readonly Func<Task> _onRestoreBios;
     private AppConfig _config = new();
+    private HardwareDetailsDto? _lastDetails;
 
     public HardwarePage(
         Func<ModuleId, bool, Task> onToggleModule,
@@ -42,7 +43,12 @@ public partial class HardwarePage : UserControl
         _config = config.Clone();
         ChkFanControl.IsChecked = _config.FanControl.Enabled;
         TxtFanControlState.Text = _config.FanControl.Enabled ? $"曲线方案 {_config.FanControl.ActiveProfile}" : "BIOS 自动";
-        HighlightProfileButton(_config.FanControl.ActiveProfile);
+
+        RadQuiet.IsChecked = _config.FanControl.ActiveProfile == "静音";
+        RadBalanced.IsChecked = _config.FanControl.ActiveProfile == "均衡";
+        RadPerf.IsChecked = _config.FanControl.ActiveProfile == "性能";
+        RadFull.IsChecked = _config.FanControl.ActiveProfile == "全速";
+
         RenderFanCurve();
     }
 
@@ -61,6 +67,7 @@ public partial class HardwarePage : UserControl
 
     public void UpdateDetails(HardwareDetailsDto details)
     {
+        _lastDetails = details;
         DegradedBanner.Visibility = details.IsDegraded ? Visibility.Visible : Visibility.Collapsed;
         TxtDegradedNote.Text = details.StatusNote;
         OverheatBanner.Visibility = details.OverheatOverrideActive ? Visibility.Visible : Visibility.Collapsed;
@@ -70,15 +77,32 @@ public partial class HardwarePage : UserControl
         {
             drives.Add(new SmartVm(
                 d.Name,
-                d.TemperatureC is not null ? $"温度 {d.TemperatureC:F0} °C" : "温度 --",
+                d.TemperatureC is not null ? $"{d.TemperatureC:F0} °C" : "-- °C",
                 d.HealthPercent is not null ? $"健康度 {d.HealthPercent:F0}%" : "健康度 --",
+                d.HealthPercent ?? 0,
                 d.PowerOnHours is not null ? $"通电 {d.PowerOnHours} 小时" : ""));
         }
         SmartList.ItemsSource = drives;
 
-        var sensors = new List<SensorVm>(details.Sensors.Count);
-        foreach (var s in details.Sensors)
+        RenderFilteredSensors();
+    }
+
+    private void RenderFilteredSensors()
+    {
+        if (_lastDetails is null) return;
+        var filter = TxtSensorFilter.Text?.Trim() ?? string.Empty;
+
+        var sensors = new List<SensorVm>(_lastDetails.Sensors.Count);
+        foreach (var s in _lastDetails.Sensors)
         {
+            if (!string.IsNullOrEmpty(filter) &&
+                !s.HardwareName.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
+                !s.SensorName.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
+                !s.SensorType.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var unit = s.SensorType switch
             {
                 "Temperature" => "°C",
@@ -101,17 +125,6 @@ public partial class HardwarePage : UserControl
         TxtSensorCount.Text = $"{sensors.Count} 项";
     }
 
-    private void HighlightProfileButton(string active)
-    {
-        var primary = (Style)FindResource("PrimaryButtonStyle");
-        var normal = (Style)FindResource("ActionButtonStyle");
-
-        BtnProfQuiet.Style = active == "静音" ? primary : normal;
-        BtnProfBalanced.Style = active == "均衡" ? primary : normal;
-        BtnProfPerf.Style = active == "性能" ? primary : normal;
-        BtnProfFull.Style = active == "全速" ? primary : normal;
-    }
-
     private void RenderFanCurve()
     {
         if (!_config.FanControl.Profiles.TryGetValue(_config.FanControl.ActiveProfile, out var rules) || rules.Count == 0)
@@ -124,28 +137,46 @@ public partial class HardwarePage : UserControl
         var h = CurveHost.ActualHeight;
         if (w <= 10 || h <= 10 || pts.Count == 0) return;
 
-        var poly = new PointCollection();
+        var linePts = new PointCollection();
+        var areaPts = new PointCollection();
+        var baseline = h - 4;
+        areaPts.Add(new Point(4, baseline));
+
         for (float t = 20; t <= 95; t += 5)
         {
             var pct = FanCurveEvaluator.InterpolateCurve(pts, t);
             var x = ((t - 20.0) / 75.0) * (w - 8) + 4;
-            var y = h - (pct / 100.0) * (h - 8) - 4;
-            poly.Add(new Point(x, y));
+            var y = h - (pct / 100.0) * (h - 12) - 6;
+            var pt = new Point(x, y);
+            linePts.Add(pt);
+            areaPts.Add(pt);
         }
-        FanCurveLine.Points = poly;
+
+        areaPts.Add(new Point(w - 4, baseline));
+        FanCurveLine.Points = linePts;
+        FanCurveArea.Points = areaPts;
     }
+
+    private void Seg_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ViewSensors.Visibility = ReferenceEquals(sender, SegSensors) ? Visibility.Visible : Visibility.Collapsed;
+        ViewFanCurve.Visibility = ReferenceEquals(sender, SegFanCurve) ? Visibility.Visible : Visibility.Collapsed;
+        ViewSmart.Visibility = ReferenceEquals(sender, SegSmart) ? Visibility.Visible : Visibility.Collapsed;
+        TxtSensorFilter.Visibility = ReferenceEquals(sender, SegSensors) ? Visibility.Visible : Visibility.Collapsed;
+        if (ReferenceEquals(sender, SegFanCurve))
+        {
+            Dispatcher.InvokeAsync(RenderFanCurve);
+        }
+    }
+
+    private void TxtSensorFilter_TextChanged(object sender, TextChangedEventArgs e) => RenderFilteredSensors();
 
     private async void BtnEnableHardware_Click(object sender, RoutedEventArgs e)
     {
         BtnEnableHardware.IsEnabled = false;
-        try
-        {
-            await _onToggleModule(ModuleId.Hardware, true);
-        }
-        finally
-        {
-            BtnEnableHardware.IsEnabled = true;
-        }
+        try { await _onToggleModule(ModuleId.Hardware, true); }
+        finally { BtnEnableHardware.IsEnabled = true; }
     }
 
     private async void ChkFanControl_Click(object sender, RoutedEventArgs e)
@@ -156,12 +187,11 @@ public partial class HardwarePage : UserControl
 
     private async void BtnProfile_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.Tag is string profile)
+        if (sender is RadioButton rb && rb.Tag is string profile)
         {
             _config.FanControl.ActiveProfile = profile;
             _config.FanControl.Enabled = true;
             ChkFanControl.IsChecked = true;
-            HighlightProfileButton(profile);
             RenderFanCurve();
             await _onSaveConfig(_config.Clone());
         }

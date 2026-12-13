@@ -92,6 +92,14 @@ public partial class AlertsPage : UserControl
         }
     }
 
+    private void Seg_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        ViewRules.Visibility = ReferenceEquals(sender, SegRules) ? Visibility.Visible : Visibility.Collapsed;
+        ViewAlertEvents.Visibility = ReferenceEquals(sender, SegAlertEvents) ? Visibility.Visible : Visibility.Collapsed;
+        ViewAudit.Visibility = ReferenceEquals(sender, SegAudit) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private async void BtnEnableModule_Click(object sender, RoutedEventArgs e)
     {
         BtnEnableModule.IsEnabled = false;

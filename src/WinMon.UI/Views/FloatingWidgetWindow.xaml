@@ -43,8 +43,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="CPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" x:Name="TxtCpuLoad" Text="0.0%" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" x:Name="TxtCpuTemp" Text="-- °C" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                <TextBlock Grid.Column="1" x:Name="TxtCpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" x:Name="TxtCpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
             </Grid>
 
             <Grid x:Name="RowMemory" Margin="0,0,0,6">
@@ -54,8 +54,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="内存" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" x:Name="TxtMemPercent" Text="0%" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" x:Name="TxtMemUsed" Text="0 GB" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                <TextBlock Grid.Column="1" x:Name="TxtMemPercent" Text="0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" x:Name="TxtMemUsed" Text="0 GB" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
             </Grid>
 
             <Grid x:Name="RowGpu" Margin="0,0,0,6">
@@ -65,8 +65,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="GPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" x:Name="TxtGpuLoad" Text="0.0%" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" x:Name="TxtGpuTemp" Text="-- °C" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                <TextBlock Grid.Column="1" x:Name="TxtGpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" x:Name="TxtGpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
             </Grid>
 
             <Grid x:Name="RowNetwork">
@@ -76,8 +76,8 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="网络" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <TextBlock x:Name="TxtNetRx" Text="↓ 0 KB/s" FontSize="12" Foreground="{DynamicResource BrushStep12}" Margin="0,0,10,0" />
-                    <TextBlock x:Name="TxtNetTx" Text="↑ 0 KB/s" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                    <TextBlock x:Name="TxtNetRx" Text="↓ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,0,10,0" />
+                    <TextBlock x:Name="TxtNetTx" Text="↑ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                 </StackPanel>
             </Grid>
         </StackPanel>

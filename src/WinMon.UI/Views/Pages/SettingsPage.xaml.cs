@@ -26,6 +26,20 @@ public partial class SettingsPage : UserControl
         _onSkinChanged = onSkinChanged;
         _onConfigUpdated = onConfigUpdated;
         _onRunWizard = onRunWizard;
+        ThemeManager.SkinChanged += OnThemeSkinChanged;
+        Loaded += (_, _) => HighlightSkinCard(ThemeManager.CurrentSkin);
+    }
+
+    private void OnThemeSkinChanged(SkinId skin)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            HighlightSkinCard(skin);
+        }
+        else
+        {
+            Dispatcher.InvokeAsync(() => HighlightSkinCard(skin));
+        }
     }
 
     public void BindConfig(AppConfig config)
@@ -48,19 +62,18 @@ public partial class SettingsPage : UserControl
                 break;
             }
         }
-        BtnElevate.IsEnabled = !ElevationHelper.IsAdministrator();
-        BtnElevate.Content = ElevationHelper.IsAdministrator() ? "已是管理员" : "提权重启";
-        HighlightSkinButton(_config.Skin);
+        var isAdmin = ElevationHelper.IsAdministrator();
+        BtnElevate.IsEnabled = !isAdmin;
+        BtnElevate.Content = isAdmin ? "已是管理员" : "提权重启";
+        BtnElevate.Style = (Style)FindResource(isAdmin ? "ActionButtonStyle" : "PrimaryButtonStyle");
+        HighlightSkinCard(ThemeManager.CurrentSkin);
     }
 
-    private void HighlightSkinButton(SkinId skin)
+    private void HighlightSkinCard(SkinId skin)
     {
-        var primary = (Style)FindResource("PrimaryButtonStyle");
-        var normal = (Style)FindResource("ActionButtonStyle");
-
-        BtnSkinPrecisionDark.Style = skin == SkinId.PrecisionDark ? primary : normal;
-        BtnSkinCyberCockpit.Style = skin == SkinId.CyberCockpit ? primary : normal;
-        BtnSkinPrecisionLight.Style = skin == SkinId.PrecisionLight ? primary : normal;
+        RadSkinPrecisionDark.IsChecked = skin == SkinId.PrecisionDark;
+        RadSkinCyberCockpit.IsChecked = skin == SkinId.CyberCockpit;
+        RadSkinPrecisionLight.IsChecked = skin == SkinId.PrecisionLight;
     }
 
     private void BtnSkinPrecisionDark_Click(object sender, RoutedEventArgs e) => SelectSkin(SkinId.PrecisionDark);
@@ -70,7 +83,7 @@ public partial class SettingsPage : UserControl
     private void SelectSkin(SkinId skin)
     {
         _config.Skin = skin;
-        HighlightSkinButton(skin);
+        HighlightSkinCard(skin);
         _onSkinChanged(skin);
     }
 

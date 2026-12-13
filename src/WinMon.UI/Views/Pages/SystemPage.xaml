@@ -5,82 +5,76 @@
              SnapsToDevicePixels="True">
 
     <Grid>
-        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+        <Border x:Name="DisabledPanel" Style="{StaticResource FlatCardStyle}" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28">
             <StackPanel HorizontalAlignment="Center">
-                <TextBlock Text="系统与外设状态模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,12" />
+                <TextBlock Text="系统与外设状态模块未启用" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,14" />
                 <Button x:Name="BtnEnableModule" Content="启用系统与外设模块" Style="{StaticResource PrimaryButtonStyle}" Click="BtnEnableModule_Click" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
 
-        <ScrollViewer x:Name="ActivePanel" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0" Visibility="Collapsed">
-            <StackPanel>
-                <!-- Power & Battery -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,10">
-                            <StackPanel>
-                                <TextBlock Text="电源与电池计划" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                                <TextBlock x:Name="TxtBatterySummary" Text="交流供电" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,2,0,0" />
-                            </StackPanel>
-                            <TextBlock x:Name="TxtSysMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
+        <Grid x:Name="ActivePanel" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-                        <ItemsControl x:Name="PowerPlansList">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="3" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Content="{Binding Name}" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,6"
-                                            IsEnabled="{Binding CanSwitch}" Tag="{Binding Guid}" Click="BtnSwitchPlan_Click" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+            <!-- Segmented Control -->
+            <Grid Grid.Row="0" Margin="0,0,0,14">
+                <Border Style="{StaticResource SegmentedTrackStyle}" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="SegPower" Content="电源与外设" Style="{StaticResource SegmentedRadioStyle}" IsChecked="True" Checked="Seg_Checked" />
+                        <RadioButton x:Name="SegServices" Content="系统服务" Style="{StaticResource SegmentedRadioStyle}" Checked="Seg_Checked" />
+                        <RadioButton x:Name="SegStartup" Content="开机启动项" Style="{StaticResource SegmentedRadioStyle}" Checked="Seg_Checked" />
+                        <RadioButton x:Name="SegEvents" Content="错误日志" Style="{StaticResource SegmentedRadioStyle}" Checked="Seg_Checked" />
                     </StackPanel>
                 </Border>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtSysMsg" Text="" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBox x:Name="TxtSvcFilter" Width="210" FontSize="12" Tag="搜索系统服务" Visibility="Collapsed" TextChanged="TxtSvcFilter_TextChanged" />
+                </StackPanel>
+            </Grid>
 
-                <!-- Startup Items & Peripherals -->
-                <Grid Margin="0,0,0,12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="12" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource FlatCardStyle}">
+            <!-- Tab 1: Power & Peripherals -->
+            <ScrollViewer x:Name="ViewPower" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                <StackPanel>
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="开机启动项" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
-                            <ItemsControl x:Name="StartupList">
+                            <Grid Margin="0,0,0,12">
+                                <TextBlock Text="电源与电池计划" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                <TextBlock x:Name="TxtBatterySummary" Text="交流供电" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                            <ItemsControl x:Name="PowerPlansList">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="3" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,0,6" Padding="10,6">
-                                            <Grid>
-                                                <StackPanel Margin="0,0,52,0">
-                                                    <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Location}" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                                                </StackPanel>
-                                                <CheckBox Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding Enabled, Mode=OneWay}"
-                                                          Tag="{Binding}" Click="StartupToggle_Click" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Border>
+                                        <Button Content="{Binding Name}" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,6"
+                                                IsEnabled="{Binding CanSwitch}" Tag="{Binding Guid}" Click="BtnSwitchPlan_Click" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="2" Style="{StaticResource FlatCardStyle}">
+                    <Border Style="{StaticResource FlatCardStyle}">
                         <StackPanel>
                             <TextBlock Text="USB 与蓝牙外设" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                            <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                                <Grid>
+                                    <TextBlock Text="设备名称" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                    <TextBlock Text="类别" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                                </Grid>
+                            </Border>
                             <ItemsControl x:Name="PeripheralsList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
                                             <Grid>
-                                                <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource BrushStep12}" Margin="0,0,90,0" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Category}" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                                                <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource BrushStep12}" Margin="0,0,100,0" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Category}" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -88,26 +82,35 @@
                             </ItemsControl>
                         </StackPanel>
                     </Border>
-                </Grid>
+                </StackPanel>
+            </ScrollViewer>
 
-                <!-- Windows Services -->
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+            <!-- Tab 2: Windows Services -->
+            <ScrollViewer x:Name="ViewServices" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
+                <Border Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Windows 系统服务" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
-                            <TextBox x:Name="TxtSvcFilter" Width="200" FontSize="12" Padding="8,4" HorizontalAlignment="Right"
-                                     Background="{DynamicResource BrushStep3}" Foreground="{DynamicResource BrushStep12}"
-                                     BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" TextChanged="TxtSvcFilter_TextChanged" />
-                        </Grid>
+                        <TextBlock Text="Windows 系统服务" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                        <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="140" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="服务名称" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="1" Text="状态" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                                <TextBlock Grid.Column="2" Text="操作" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                            </Grid>
+                        </Border>
                         <ItemsControl x:Name="ServicesList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="2*" />
-                                                <ColumnDefinition Width="90" />
-                                                <ColumnDefinition Width="160" />
+                                                <ColumnDefinition Width="100" />
+                                                <ColumnDefinition Width="140" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0">
                                                 <TextBlock Text="{Binding DisplayName}" FontSize="14" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" />
@@ -115,9 +118,9 @@
                                             </StackPanel>
                                             <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="12" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                <Button Content="启动" Style="{StaticResource ActionButtonStyle}" Padding="8,3" FontSize="12" Margin="0,0,6,0"
+                                                <Button Content="启动" Style="{StaticResource ActionButtonStyle}" Padding="10,4" Margin="0,0,6,0"
                                                         Tag="{Binding ServiceName}" Click="BtnServiceStart_Click" />
-                                                <Button Content="停止" Style="{StaticResource ActionButtonStyle}" Padding="8,3" FontSize="12"
+                                                <Button Content="停止" Style="{StaticResource ActionButtonStyle}" Padding="10,4"
                                                         IsEnabled="{Binding CanStop}" Tag="{Binding ServiceName}" Click="BtnServiceStop_Click" />
                                             </StackPanel>
                                         </Grid>
@@ -127,21 +130,48 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
+            </ScrollViewer>
 
-                <!-- Event Log Errors -->
+            <!-- Tab 3: Startup Items -->
+            <ScrollViewer x:Name="ViewStartup" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
+                <Border Style="{StaticResource FlatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="开机启动项" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
+                        <ItemsControl x:Name="StartupList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,10">
+                                        <Grid>
+                                            <StackPanel Margin="0,0,60,0">
+                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Command}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <CheckBox Style="{StaticResource ToggleSwitchStyle}" IsChecked="{Binding Enabled, Mode=OneWay}"
+                                                      Tag="{Binding}" Click="StartupToggle_Click" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+
+            <!-- Tab 4: Event Log Errors -->
+            <ScrollViewer x:Name="ViewEvents" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0" Visibility="Collapsed">
                 <Border Style="{StaticResource FlatCardStyle}">
                     <StackPanel>
                         <TextBlock Text="近期系统错误事件" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
                         <ItemsControl x:Name="EventsList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,8">
                                         <StackPanel>
                                             <Grid>
                                                 <TextBlock Text="{Binding Header}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushDanger11}" />
-                                                <TextBlock Text="{Binding TimeText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                                                <TextBlock Text="{Binding TimeText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
                                             </Grid>
-                                            <TextBlock Text="{Binding Message}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                            <TextBlock Text="{Binding Message}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
@@ -149,7 +179,7 @@
                         </ItemsControl>
                     </StackPanel>
                 </Border>
-            </StackPanel>
-        </ScrollViewer>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

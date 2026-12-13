@@ -88,6 +88,8 @@ public partial class NetProbePage : UserControl
             Mode = "ICMP",
             Port = 0
         });
+        TxtTargetName.Text = string.Empty;
+        TxtTargetHost.Text = string.Empty;
         await _onSaveConfig(_config.Clone());
         await _client.UpdateNetProbeTargetsAsync(_config.NetProbeTargets);
         TxtProbeMsg.Text = $"已添加目标 {host}";

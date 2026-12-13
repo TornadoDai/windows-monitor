@@ -4,37 +4,37 @@
              UseLayoutRounding="True"
              SnapsToDevicePixels="True">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
         <StackPanel>
             <!-- Host & Total Footprint -->
-            <UniformGrid Columns="3" Margin="0,0,0,12">
-                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,8,0">
+            <UniformGrid Columns="3" Margin="0,0,0,14">
+                <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,6,0">
                     <StackPanel>
-                        <TextBlock Text="WinMon.Supervisor" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtSupMem" Text="0 MB" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,4,0,2" />
-                        <TextBlock x:Name="TxtSupSub" Text="PID -- | CPU 0.0%" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock Text="守护宿主 (WinMon.Supervisor)" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock x:Name="TxtSupMem" Text="0 MB" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,6,0,4" />
+                        <TextBlock x:Name="TxtSupSub" Text="PID -- | CPU 0.0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0">
                     <StackPanel>
-                        <TextBlock Text="WinMon.UI" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtUiMem" Text="0 MB" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,4,0,2" />
-                        <TextBlock x:Name="TxtUiSub" Text="主窗口关闭后释放渲染资源" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock Text="桌面界面 (WinMon.UI)" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock x:Name="TxtUiMem" Text="0 MB" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,6,0,4" />
+                        <TextBlock x:Name="TxtUiSub" Text="窗口关闭后进程直接退出" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource FlatCardStyle}" Margin="8,0,0,0">
+                <Border Style="{StaticResource FlatCardStyle}" Margin="6,0,0,0">
                     <StackPanel>
-                        <TextBlock Text="套件总内存占用" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
-                        <TextBlock x:Name="TxtTotalMem" Text="0 MB" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" Margin="0,4,0,2" />
-                        <TextBlock x:Name="TxtActiveWorkers" Text="活跃服务 0 项" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock Text="套件总工作集" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                        <TextBlock x:Name="TxtTotalMem" Text="0 MB" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,6,0,4" />
+                        <TextBlock x:Name="TxtActiveWorkers" Text="活跃服务 0 项" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
                     </StackPanel>
                 </Border>
             </UniformGrid>
 
             <!-- Display Surfaces -->
-            <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,12">
+            <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="{DynamicResource StrSurfacesTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+                    <TextBlock Text="{DynamicResource StrSurfacesTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
                     <UniformGrid Columns="4">
                         <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,6,0">
                             <Grid>
@@ -68,6 +68,26 @@
             <Border Style="{StaticResource FlatCardStyle}">
                 <StackPanel>
                     <TextBlock Text="{DynamicResource StrWorkersTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,10" />
+
+                    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="4,6">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*" />
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="84" />
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="64" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="功能服务" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                            <TextBlock Grid.Column="1" Text="状态" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                            <TextBlock Grid.Column="2" Text="进程 ID" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                            <TextBlock Grid.Column="3" Text="内存占用" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                            <TextBlock Grid.Column="4" Text="CPU" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" />
+                            <TextBlock Grid.Column="5" Text="启停" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" />
+                        </Grid>
+                    </Border>
+
                     <ItemsControl x:Name="ModulesList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -76,7 +96,7 @@
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="2*" />
                                             <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="84" />
                                             <ColumnDefinition Width="100" />
                                             <ColumnDefinition Width="80" />
                                             <ColumnDefinition Width="64" />
@@ -88,9 +108,9 @@
                                         </StackPanel>
 
                                         <TextBlock Grid.Column="1" Text="{Binding StateText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="2" Text="{Binding PidText}" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="3" Text="{Binding MemoryText}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="4" Text="{Binding CpuText}" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{Binding PidText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{Binding MemoryText}" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="4" Text="{Binding CpuText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
 
                                         <CheckBox Grid.Column="5"
                                                   Style="{StaticResource ToggleSwitchStyle}"
