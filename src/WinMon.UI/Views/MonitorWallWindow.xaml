@@ -1,0 +1,403 @@
+<Window x:Class="WinMon.UI.Views.MonitorWallWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WinMon.UI.Controls"
+        Title="Windows 监视器 - 全屏监控墙"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual"
+        Background="{DynamicResource BrushStep1}"
+        Foreground="{DynamicResource BrushStep12}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        KeyDown="Window_KeyDown">
+
+    <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Background="{DynamicResource BrushStep1}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.RowSpan="2" Background="{DynamicResource BrushCanvasGrid}" IsHitTestVisible="False" />
+            <Rectangle Grid.Row="0" Height="1.5" VerticalAlignment="Top" Fill="{DynamicResource BrushHeaderHighlight}" IsHitTestVisible="False" />
+
+            <!-- Row 0: Cockpit Header Bar -->
+            <Border Grid.Row="0" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="20,0,16,0" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <DockPanel Grid.Column="0" VerticalAlignment="Center" LastChildFill="True">
+                        <Border DockPanel.Dock="Left" Width="24" Height="24" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,10,0">
+                            <Path Width="12" Height="12" Stretch="Uniform"
+                                  Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.7"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  Data="M 1,9 L 4,9 L 6,3 L 9,12 L 11,7 L 14,7" />
+                        </Border>
+                        <TextBlock DockPanel.Dock="Left" Text="全屏图表监控墙" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        <Border DockPanel.Dock="Left"
+                                Visibility="{DynamicResource CyberHudVisibility}"
+                                Background="{DynamicResource BrushCyberTagBg}"
+                                BorderBrush="{DynamicResource BrushAccent6}"
+                                BorderThickness="0.5"
+                                CornerRadius="{DynamicResource RadiusInner}"
+                                Padding="8,2"
+                                Margin="10,0,0,0"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="TELEMETRY WALL // LIVE" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushCyberTagFg}" />
+                        </Border>
+                        <TextBlock x:Name="TxtWallCpuModel" Text="" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="12,0,12,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+
+                    <TextBlock Grid.Column="1" x:Name="TxtWallClock" Text="00:00:00" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="18" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,0" />
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Border Style="{StaticResource SegmentedTrackStyle}" Margin="0,0,10,0">
+                            <UniformGrid Columns="3">
+                                <RadioButton x:Name="WallSkinDark" GroupName="WallSkin" Content="深色" Style="{StaticResource SegmentedRadioStyle}" Padding="8,3" Click="WallSkin_Click" />
+                                <RadioButton x:Name="WallSkinCyber" GroupName="WallSkin" Content="赛博" Style="{StaticResource SegmentedRadioStyle}" Padding="8,3" Click="WallSkin_Click" />
+                                <RadioButton x:Name="WallSkinLight" GroupName="WallSkin" Content="浅色" Style="{StaticResource SegmentedRadioStyle}" Padding="8,3" Click="WallSkin_Click" />
+                            </UniformGrid>
+                        </Border>
+                        <Button x:Name="BtnSwitchMonitor" Content="屏幕 1/1" Style="{StaticResource ActionButtonStyle}" Margin="0,0,8,0" Click="BtnSwitchMonitor_Click" />
+                        <Button Content="退出 ESC" Style="{StaticResource ActionButtonStyle}" Click="BtnClose_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Main Zero-Scroll Telemetry Cockpit Grid -->
+            <Grid Grid.Row="1" Margin="16,12,16,14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="1.35*" />
+                    <RowDefinition Height="1.15*" />
+                </Grid.RowDefinitions>
+
+                <!-- Row 0: 5 Hero Radial Ring Cards -->
+                <UniformGrid Grid.Row="0" Columns="5" Margin="0,0,0,10">
+                    <!-- CPU -->
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,5,0" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Path Visibility="{DynamicResource CyberHudVisibility}" Margin="4"
+                                  Stroke="{DynamicResource BrushCyberCorner}" StrokeThickness="1.2" Stretch="Fill" IsHitTestVisible="False"
+                                  Data="M 0,10 L 0,0 L 10,0 M 90,0 L 100,0 L 100,10 M 0,90 L 0,100 L 10,100 M 90,100 L 100,100 L 100,90" Opacity="0.55" />
+                            <Grid Margin="14,11">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="处理器 CPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                    <TextBlock x:Name="TxtWallCpuPct" Text="0.0%" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushAccent11}" Margin="0,2,0,2" />
+                                    <TextBlock x:Name="TxtWallCpuSub" Text="-- MHz" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <controls:RadialRingGauge x:Name="RingWallCpu" Grid.Column="1" Width="48" Height="48" RingThickness="5"
+                                                          TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushAccent9}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Memory -->
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Path Visibility="{DynamicResource CyberHudVisibility}" Margin="4"
+                                  Stroke="{DynamicResource BrushCyberCorner}" StrokeThickness="1.2" Stretch="Fill" IsHitTestVisible="False"
+                                  Data="M 0,10 L 0,0 L 10,0 M 90,0 L 100,0 L 100,10 M 0,90 L 0,100 L 10,100 M 90,100 L 100,100 L 100,90" Opacity="0.55" />
+                            <Grid Margin="14,11">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="物理内存 MEM" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                    <TextBlock x:Name="TxtWallMemPct" Text="0.0%" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSuccess11}" Margin="0,2,0,2" />
+                                    <TextBlock x:Name="TxtWallMemSub" Text="0 / 0 GB" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <controls:RadialRingGauge x:Name="RingWallMem" Grid.Column="1" Width="48" Height="48" RingThickness="5"
+                                                          TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushSuccess9}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- GPU -->
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Path Visibility="{DynamicResource CyberHudVisibility}" Margin="4"
+                                  Stroke="{DynamicResource BrushCyberCorner}" StrokeThickness="1.2" Stretch="Fill" IsHitTestVisible="False"
+                                  Data="M 0,10 L 0,0 L 10,0 M 90,0 L 100,0 L 100,10 M 0,90 L 0,100 L 10,100 M 90,100 L 100,100 L 100,90" Opacity="0.55" />
+                            <Grid Margin="14,11">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="图形处理器 GPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                    <TextBlock x:Name="TxtWallGpuPct" Text="0.0%" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushSecondary11}" Margin="0,2,0,2" />
+                                    <TextBlock x:Name="TxtWallGpuSub" Text="显存 --" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <controls:RadialRingGauge x:Name="RingWallGpu" Grid.Column="1" Width="48" Height="48" RingThickness="5"
+                                                          TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushSecondary9}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Thermal / Fan -->
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="4,0,4,0" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Path Visibility="{DynamicResource CyberHudVisibility}" Margin="4"
+                                  Stroke="{DynamicResource BrushCyberCorner}" StrokeThickness="1.2" Stretch="Fill" IsHitTestVisible="False"
+                                  Data="M 0,10 L 0,0 L 10,0 M 90,0 L 100,0 L 100,10 M 0,90 L 0,100 L 10,100 M 90,100 L 100,100 L 100,90" Opacity="0.55" />
+                            <Grid Margin="14,11">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtWallTempLabel" Text="核心散热 TEMP" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                    <TextBlock x:Name="TxtWallTempHero" Text="-- °C" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushWarning11}" Margin="0,2,0,2" />
+                                    <TextBlock x:Name="TxtWallFanSub" Text="需开启硬件传感器" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <controls:RadialRingGauge x:Name="RingWallTemp" Grid.Column="1" Width="48" Height="48" RingThickness="5"
+                                                          TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushWarning9}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Network & Disk -->
+                    <Border Style="{StaticResource FlatCardStyle}" Margin="5,0,0,0" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Path Visibility="{DynamicResource CyberHudVisibility}" Margin="4"
+                                  Stroke="{DynamicResource BrushCyberCorner}" StrokeThickness="1.2" Stretch="Fill" IsHitTestVisible="False"
+                                  Data="M 0,10 L 0,0 L 10,0 M 90,0 L 100,0 L 100,10 M 0,90 L 0,100 L 10,100 M 90,100 L 100,100 L 100,90" Opacity="0.55" />
+                            <Grid Margin="14,11">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="52" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="网络与磁盘 I/O" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                    <TextBlock x:Name="TxtWallNetHero" Text="0 KB/s" Style="{StaticResource TabularHeroStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,2,0,2" />
+                                    <TextBlock x:Name="TxtWallIoSub" Text="↑ 0 KB/s | 盘 0 B/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <controls:RadialRingGauge x:Name="RingWallNet" Grid.Column="1" Width="48" Height="48" RingThickness="5"
+                                                          TrackBrush="{DynamicResource BrushStep5}" ArcBrush="{DynamicResource BrushAccent11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Row 1: 3 Live Smooth Bezier Gradient Charts -->
+                <Grid Grid.Row="1" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.35*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Chart 1: Compute Load -->
+                    <Border Grid.Column="0" Style="{StaticResource FlatCardStyle}" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Grid Margin="14,11">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <TextBlock Text="算力负载实时波形" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Border Width="7" Height="7" CornerRadius="3.5" Background="{DynamicResource BrushAccent9}" Margin="0,0,5,0" />
+                                        <TextBlock x:Name="WallLegCpu" Text="CPU 0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" Margin="0,0,10,0" />
+                                        <Border Width="7" Height="7" CornerRadius="3.5" Background="{DynamicResource BrushSuccess9}" Margin="0,0,5,0" />
+                                        <TextBlock x:Name="WallLegMem" Text="内存 0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" Margin="0,0,10,0" />
+                                        <Border Width="7" Height="7" CornerRadius="3.5" Background="{DynamicResource BrushSecondary9}" Margin="0,0,5,0" />
+                                        <TextBlock x:Name="WallLegGpu" Text="GPU 0%" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Border Grid.Row="1" Style="{StaticResource InnerWellStyle}" Padding="6">
+                                    <controls:SmoothAreaChart x:Name="ChartCompute" />
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Chart 2: Thermal or Disk I/O -->
+                    <Border Grid.Column="2" Style="{StaticResource FlatCardStyle}" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Grid Margin="14,11">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <TextBlock x:Name="TxtMidChartTitle" Text="磁盘读写吞吐波形" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtMidChartLegend" Text="" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <Border Grid.Row="1" Style="{StaticResource InnerWellStyle}" Padding="6">
+                                    <controls:SmoothAreaChart x:Name="ChartThermalIo" />
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Chart 3: Network Bidirectional -->
+                    <Border Grid.Column="4" Style="{StaticResource FlatCardStyle}" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Grid Margin="14,11">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <TextBlock Text="网络双向实时吞吐" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtNetChartLegend" Text="" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <Border Grid.Row="1" Style="{StaticResource InnerWellStyle}" Padding="6">
+                                    <controls:SmoothAreaChart x:Name="ChartNetwork" AutoScaleY="True" />
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Row 2: 3 Dense Visual Panels (Core Spectrum + Top 5 Bar Chart + Storage/NIC) -->
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.35*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Panel 1: 16-Channel Logical Core Vertical Spectrum -->
+                    <Border Grid.Column="0" Style="{StaticResource FlatCardStyle}" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Grid Margin="14,11">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <TextBlock Text="逻辑核心频谱分布" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtWallPeakCore" Text="峰值 --" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushAccent11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <Border Grid.Row="1" Style="{StaticResource InnerWellStyle}" Padding="8,6">
+                                    <ItemsControl x:Name="WallCoreList" VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="3,2">
+                                                    <TextBlock Text="{Binding ValueText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Center" Margin="0,0,0,3" />
+                                                    <Border Width="12" Height="36" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushStep5}" ClipToBounds="True" HorizontalAlignment="Center">
+                                                        <Border Height="{Binding BarHeight}" VerticalAlignment="Bottom" CornerRadius="{DynamicResource RadiusBar}" Background="{DynamicResource BrushAccent9}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Label}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Center" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Panel 2: Top 5 Resource Horizontal Proportion Bars -->
+                    <Border Grid.Column="2" Style="{StaticResource FlatCardStyle}" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Grid Margin="14,11">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <TextBlock x:Name="TxtWallRankTitle" Text="高负载核心排行 Top 5" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                    <Button x:Name="BtnEnableProcOnWall" Content="切至进程排行" Style="{StaticResource ActionButtonStyle}" Padding="8,3" HorizontalAlignment="Right" Click="BtnEnableProcOnWall_Click" />
+                                </Grid>
+                                <ItemsControl Grid.Row="1" x:Name="WallTopList" VerticalAlignment="Center">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,7">
+                                                <Grid Margin="0,0,0,3">
+                                                    <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" TextTrimming="CharacterEllipsis" Margin="0,0,80,0" />
+                                                    <TextBlock Text="{Binding ValueText}" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" HorizontalAlignment="Right" />
+                                                </Grid>
+                                                <ProgressBar Height="5" Maximum="100" Value="{Binding Percent}" Foreground="{DynamicResource BrushAccent9}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Panel 3: Storage Capacity Bars & Active NICs -->
+                    <Border Grid.Column="4" Style="{StaticResource FlatCardStyle}" Padding="0">
+                        <Grid>
+                            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+                            <Grid Margin="14,11">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Text="存储容量与活跃网卡" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,8" />
+                                <StackPanel Grid.Row="1" VerticalAlignment="Center">
+                                    <ItemsControl x:Name="WallDiskList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,0,0,7">
+                                                    <Grid Margin="0,0,0,3">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusBar}" Padding="5,0" Margin="0,0,6,0">
+                                                                <TextBlock Text="{Binding DriveTag}" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding CapacityText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                    </Grid>
+                                                    <ProgressBar Height="5" Maximum="100" Value="{Binding UsedPercent}" Foreground="{DynamicResource BrushSuccess9}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <ItemsControl x:Name="WallAdapterList" Margin="0,2,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0.5,0,0" Padding="0,4">
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource BrushStep11}" TextTrimming="CharacterEllipsis" Margin="0,0,120,0" />
+                                                        <TextBlock Text="{Binding RateText}" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" HorizontalAlignment="Right" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

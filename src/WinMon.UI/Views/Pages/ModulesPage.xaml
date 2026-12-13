@@ -31,10 +31,120 @@
                 </Border>
             </UniformGrid>
 
+            <!-- Recommended One-Click Scene Presets -->
+            <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <TextBlock Text="推荐场景配置 (一键应用)" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TxtPresetStatus" Text="点击卡片自动配置常驻形态与后台模块" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                    <UniformGrid Columns="4">
+                        <RadioButton x:Name="RadPresetLite" GroupName="ScenePreset" Margin="0,0,6,0" Cursor="Hand" Click="PresetLite_Click">
+                            <RadioButton.Template>
+                                <ControlTemplate TargetType="RadioButton">
+                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
+                                        <StackPanel>
+                                            <TextBlock Text="日常极简" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                            <TextBlock Text="托盘 + 透明任务栏" FontSize="12" Foreground="{DynamicResource BrushAccent11}" Margin="0,4,0,2" />
+                                            <TextBlock Text="仅核心性能 约 28 MB" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushAccent3}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent9}" />
+                                            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent6}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </RadioButton.Template>
+                        </RadioButton>
+
+                        <RadioButton x:Name="RadPresetGame" GroupName="ScenePreset" Margin="3,0,3,0" Cursor="Hand" Click="PresetGame_Click">
+                            <RadioButton.Template>
+                                <ControlTemplate TargetType="RadioButton">
+                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
+                                        <StackPanel>
+                                            <TextBlock Text="游戏温控" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                            <TextBlock Text="游戏 HUD + 传感器" FontSize="12" Foreground="{DynamicResource BrushSuccess11}" Margin="0,4,0,2" />
+                                            <TextBlock Text="温度功耗风扇 AutoSwitch" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushAccent3}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent9}" />
+                                            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent6}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </RadioButton.Template>
+                        </RadioButton>
+
+                        <RadioButton x:Name="RadPresetWall" GroupName="ScenePreset" Margin="3,0,3,0" Cursor="Hand" Click="PresetWall_Click">
+                            <RadioButton.Template>
+                                <ControlTemplate TargetType="RadioButton">
+                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
+                                        <StackPanel>
+                                            <TextBlock Text="副屏图表墙" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                            <TextBlock Text="自动全屏驻留副屏" FontSize="12" Foreground="{DynamicResource BrushSecondary11}" Margin="0,4,0,2" />
+                                            <TextBlock Text="全波形 + 核心 + 进程排行" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushAccent3}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent9}" />
+                                            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent6}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </RadioButton.Template>
+                        </RadioButton>
+
+                        <RadioButton x:Name="RadPresetPro" GroupName="ScenePreset" Margin="6,0,0,0" Cursor="Hand" Click="PresetPro_Click">
+                            <RadioButton.Template>
+                                <ControlTemplate TargetType="RadioButton">
+                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="12,10">
+                                        <StackPanel>
+                                            <TextBlock Text="全能留档" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" />
+                                            <TextBlock Text="归档 + 告警 + Web 镜像" FontSize="12" Foreground="{DynamicResource BrushWarning11}" Margin="0,4,0,2" />
+                                            <TextBlock Text="全量时序记录与远程只读" FontSize="12" Foreground="{DynamicResource BrushStep11}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushAccent3}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent9}" />
+                                            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent6}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </RadioButton.Template>
+                        </RadioButton>
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+
             <!-- Display Surfaces -->
             <Border Style="{StaticResource FlatCardStyle}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="{DynamicResource StrSurfacesTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" Margin="0,0,0,12" />
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Text="{DynamicResource StrSurfacesTitle}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        <Button Content="打开全屏监控墙" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right" Click="BtnOpenMonitorWall_Click" />
+                    </Grid>
                     <UniformGrid Columns="4">
                         <Border Style="{StaticResource InnerWellStyle}" Margin="0,0,6,0">
                             <Grid>

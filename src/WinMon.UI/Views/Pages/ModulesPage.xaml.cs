@@ -23,13 +23,21 @@ public partial class ModulesPage : UserControl
 
     private readonly Func<ModuleId, bool, Task> _onToggleModule;
     private readonly Action<SurfaceConfig> _onSurfaceChanged;
+    private readonly Func<MonitoringPreset, Task> _onApplyPreset;
+    private readonly Action _onOpenMonitorWall;
     private SurfaceConfig _surfaceConfig = new();
 
-    public ModulesPage(Func<ModuleId, bool, Task> onToggleModule, Action<SurfaceConfig> onSurfaceChanged)
+    public ModulesPage(
+        Func<ModuleId, bool, Task> onToggleModule,
+        Action<SurfaceConfig> onSurfaceChanged,
+        Func<MonitoringPreset, Task> onApplyPreset,
+        Action onOpenMonitorWall)
     {
         InitializeComponent();
         _onToggleModule = onToggleModule;
         _onSurfaceChanged = onSurfaceChanged;
+        _onApplyPreset = onApplyPreset;
+        _onOpenMonitorWall = onOpenMonitorWall;
     }
 
     public void UpdateState(SystemStateDto state)
@@ -88,7 +96,35 @@ public partial class ModulesPage : UserControl
         TxtTotalMem.Text = FormatHelper.FormatMegabytes(totalBytes);
         TxtActiveWorkers.Text = $"活跃服务 {activeCount} 项";
         ModulesList.ItemsSource = rows;
+        SyncMatchingPreset(state);
     }
+
+    private void SyncMatchingPreset(SystemStateDto state)
+    {
+        bool On(ModuleId id) => state.Modules.Any(m => m.ModuleId == id && m.Enabled);
+        var onlyCore = state.Modules.Count(m => m.Enabled) <= 1 && On(ModuleId.CorePerf);
+        var isGame = On(ModuleId.Hardware) && state.Config.Surfaces.ShowGameHud && !On(ModuleId.Telemetry);
+        var isPro = On(ModuleId.Telemetry) && On(ModuleId.Activity) && On(ModuleId.WebMirror);
+        var isWall = On(ModuleId.Hardware) && On(ModuleId.ProcessNet) && !state.Config.Surfaces.ShowGameHud && !isPro;
+
+        RadPresetLite.IsChecked = onlyCore;
+        RadPresetGame.IsChecked = isGame;
+        RadPresetWall.IsChecked = isWall;
+        RadPresetPro.IsChecked = isPro;
+    }
+
+    private async Task ApplyPresetAsync(MonitoringPreset preset, string label)
+    {
+        TxtPresetStatus.Text = $"正在应用 {label}...";
+        await _onApplyPreset(preset);
+        TxtPresetStatus.Text = $"已应用 {label}";
+    }
+
+    private async void PresetLite_Click(object sender, RoutedEventArgs e) => await ApplyPresetAsync(MonitoringPreset.DailyLite, "日常极简");
+    private async void PresetGame_Click(object sender, RoutedEventArgs e) => await ApplyPresetAsync(MonitoringPreset.GamingHud, "游戏温控");
+    private async void PresetWall_Click(object sender, RoutedEventArgs e) => await ApplyPresetAsync(MonitoringPreset.DualScreenWall, "副屏图表墙");
+    private async void PresetPro_Click(object sender, RoutedEventArgs e) => await ApplyPresetAsync(MonitoringPreset.FullPro, "全能留档");
+    private void BtnOpenMonitorWall_Click(object sender, RoutedEventArgs e) => _onOpenMonitorWall();
 
     private static (string Title, string Scope) GetModuleLabel(ModuleId id) => id switch
     {

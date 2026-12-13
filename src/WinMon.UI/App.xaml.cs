@@ -21,6 +21,7 @@ public partial class App : Application
     private FloatingWidgetWindow? _floatingWidget;
     private TaskbarStripWindow? _taskbarStrip;
     private GameHudWindow? _gameHud;
+    private MonitorWallWindow? _monitorWall;
     private DispatcherTimer? _fastTimer;
     private DispatcherTimer? _slowTimer;
     private AppConfig _config = new();
@@ -134,46 +135,64 @@ public partial class App : Application
 
         await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionDark, "01_overview_precision_dark.png").ConfigureAwait(true);
         await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.CyberCockpit, "02_overview_cyber_cockpit.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionLight, "03_overview_precision_light.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Settings, SkinId.CyberCockpit, "04_settings_cyber_cockpit.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Modules, SkinId.PrecisionDark, "05_modules_precision_dark.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Modules, SkinId.PrecisionDark, "03_modules_presets_precision_dark.png").ConfigureAwait(true);
 
-        // Render offscreen TaskbarStripWindow directly with alpha channel to verify true transparency
-        var strip = new Views.TaskbarStripWindow(0, autoDock: false)
+        // Capture full-screen Secondary-Screen Chart Telemetry Wall across all 3 skins
+        var auditWall = new MonitorWallWindow(ChangeSkin, ToggleModuleAsync, autoPosition: false)
         {
-            ShowActivated = false,
+            Width = 1280,
+            Height = 720,
             Left = -10000,
-            Top = -10000
+            Top = -10000,
+            ShowActivated = false
         };
-        strip.Show();
-        strip.UpdateTelemetry(new WinMon.Contracts.Ipc.CorePerfSnapshot
+        auditWall.Show();
+        var details = await _client!.GetCoreDetailsAsync().ConfigureAwait(true);
+        if (details is not null)
         {
-            CpuTotalPercent = 14.2f,
-            MemTotalBytes = 33_718_000_000UL,
-            MemUsedBytes = 15_510_000_000UL,
-            NetRxBytesPerSec = 12_800_000,
-            NetTxBytesPerSec = 390_000
-        });
-        strip.Measure(new Size(strip.Width, strip.Height));
-        strip.Arrange(new Rect(0, 0, strip.Width, strip.Height));
-        strip.UpdateLayout();
-        await Dispatcher.Yield(DispatcherPriority.Render);
+            auditWall.UpdateCoreDetails(details);
+        }
 
-        var stripRtb = new RenderTargetBitmap((int)strip.Width, (int)strip.Height, 96, 96, PixelFormats.Pbgra32);
-        stripRtb.Render(strip.Content as Visual ?? strip);
-        var px = new byte[4];
-        stripRtb.CopyPixels(new Int32Rect(0, 0, 1, 1), px, 4, 0);
-        if (px[3] != 0)
+        for (var i = 0; i < 20; i++)
         {
-            throw new InvalidOperationException($"TaskbarStrip background is not transparent (corner alpha={px[3]})");
+            var t = i / 19.0 * Math.PI * 2.0;
+            var cpu = Math.Clamp(_lastCore.CpuTotalPercent + Math.Sin(t * 1.7) * 14.0 + 18.0, 4, 96);
+            var gpu = Math.Clamp(_lastCore.Gpu3DPercent + Math.Cos(t * 1.3) * 12.0 + 15.0, 2, 95);
+            var snap = new WinMon.Contracts.Ipc.CorePerfSnapshot
+            {
+                CpuTotalPercent = (float)cpu,
+                CpuFrequencyMhz = _lastCore.CpuFrequencyMhz > 0 ? _lastCore.CpuFrequencyMhz : 4200,
+                MemTotalBytes = _lastCore.MemTotalBytes > 0 ? _lastCore.MemTotalBytes : 33_718_000_000UL,
+                MemUsedBytes = _lastCore.MemUsedBytes > 0 ? _lastCore.MemUsedBytes : 14_800_000_000UL,
+                Gpu3DPercent = (float)gpu,
+                GpuVramTotalBytes = _lastCore.GpuVramTotalBytes > 0 ? _lastCore.GpuVramTotalBytes : 8_589_934_592UL,
+                GpuVramUsedBytes = _lastCore.GpuVramUsedBytes > 0 ? _lastCore.GpuVramUsedBytes : 4_120_000_000UL,
+                DiskReadBytesPerSec = (ulong)(Math.Max(0.2, 24.0 + Math.Sin(t * 2.1) * 18.0) * 1024 * 1024),
+                DiskWriteBytesPerSec = (ulong)(Math.Max(0.1, 8.0 + Math.Cos(t * 1.9) * 6.0) * 1024 * 1024),
+                NetRxBytesPerSec = (ulong)(Math.Max(15, 650 + Math.Sin(t * 2.4) * 520) * 1024),
+                NetTxBytesPerSec = (ulong)(Math.Max(5, 180 + Math.Cos(t * 1.8) * 120) * 1024)
+            };
+            auditWall.UpdateFastTelemetry(snap, _lastHw);
         }
-        var stripEnc = new PngBitmapEncoder();
-        stripEnc.Frames.Add(BitmapFrame.Create(stripRtb));
-        await using (var sfs = File.Create(Path.Combine(outDir, "06_taskbar_strip_transparent.png")))
+
+        async Task CaptureWallAsync(SkinId skin, string fileName)
         {
-            stripEnc.Save(sfs);
+            ThemeManager.ApplySkin(skin);
+            await Dispatcher.Yield(DispatcherPriority.Render);
+            await Task.Delay(150).ConfigureAwait(true);
+            auditWall.UpdateLayout();
+            var rtb = new RenderTargetBitmap(1280, 720, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(auditWall);
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(rtb));
+            await using var fs = File.Create(Path.Combine(outDir, fileName));
+            enc.Save(fs);
         }
-        strip.Close();
+
+        await CaptureWallAsync(SkinId.CyberCockpit, "04_monitor_wall_cyber_cockpit.png").ConfigureAwait(true);
+        await CaptureWallAsync(SkinId.PrecisionDark, "05_monitor_wall_precision_dark.png").ConfigureAwait(true);
+        await CaptureWallAsync(SkinId.PrecisionLight, "06_monitor_wall_precision_light.png").ConfigureAwait(true);
+        auditWall.Close();
 
         ThemeManager.ApplySkin(origSkin);
     }
@@ -243,7 +262,9 @@ public partial class App : Application
             UpdateConfigAsync,
             RestoreBiosAsync,
             () => _ = RunSetupWizardAsync(),
-            OnMainTabChanged);
+            OnMainTabChanged,
+            ApplyPresetAsync,
+            () => OpenMonitorWall());
 
         _mainWindow.Closed += async (_, _) =>
         {
@@ -296,7 +317,8 @@ public partial class App : Application
         => _mainWindow is not null
         || _floatingWidget is not null
         || _taskbarStrip is not null
-        || _gameHud is not null;
+        || _gameHud is not null
+        || _monitorWall is not null;
 
     private void CheckExitIfIdle()
     {
@@ -327,6 +349,7 @@ public partial class App : Application
         }
 
         _mainWindow?.UpdateFastTelemetry(_lastCore, _lastHw);
+        _monitorWall?.UpdateFastTelemetry(_lastCore, _lastHw);
 
         var isFullscreen = Win32OverlayHelper.IsFullscreenAppActive();
         if (_floatingWidget is not null)
@@ -354,7 +377,7 @@ public partial class App : Application
 
     private async Task RefreshSlowOnceAsync()
     {
-        if (_client is null || _exiting || _mainWindow is null) return;
+        if (_client is null || _exiting || (_mainWindow is null && _monitorWall is null)) return;
 
         var state = await _client.GetSystemStateAsync().ConfigureAwait(true);
         if (state is not null)
@@ -362,6 +385,20 @@ public partial class App : Application
             _lastState = state;
             _config = state.Config;
             _mainWindow?.UpdateSystemState(state);
+        }
+
+        if (_monitorWall is not null)
+        {
+            var wallCore = await _client.GetCoreDetailsAsync().ConfigureAwait(true);
+            if (wallCore is not null) _monitorWall?.UpdateCoreDetails(wallCore);
+
+            var procEnabled = state?.Modules.Any(m => m.ModuleId == ModuleId.ProcessNet && m.Enabled) == true;
+            _monitorWall?.SetProcessModuleState(procEnabled);
+            if (procEnabled)
+            {
+                var wallProc = await _client.GetProcessNetDetailsAsync().ConfigureAwait(true);
+                _monitorWall?.UpdateProcessNetDetails(wallProc);
+            }
         }
 
         if (_mainWindow is null) return;
@@ -411,7 +448,8 @@ public partial class App : Application
     private void OnMainTabChanged(Views.MainWindow.TabKind tab)
     {
         if (_client is null) return;
-        _ = _client.SetProcessNetActiveViewAsync(tab == Views.MainWindow.TabKind.ProcessNet);
+        var wallNeedsProc = _monitorWall is not null && _lastState?.Modules.Any(m => m.ModuleId == ModuleId.ProcessNet && m.Enabled) == true;
+        _ = _client.SetProcessNetActiveViewAsync(tab == Views.MainWindow.TabKind.ProcessNet || wallNeedsProc);
         _ = RefreshSlowOnceAsync();
     }
 
@@ -419,7 +457,97 @@ public partial class App : Application
     {
         if (_client is null) return;
         await _client.SetModuleEnabledAsync(id, enabled).ConfigureAwait(true);
+        if (id == ModuleId.ProcessNet && _monitorWall is not null)
+        {
+            await _client.SetProcessNetActiveViewAsync(enabled).ConfigureAwait(true);
+        }
         await RefreshSlowOnceAsync().ConfigureAwait(true);
+    }
+
+    public void OpenMonitorWall(int? preferredMonitorIndex = null)
+    {
+        if (_exiting) return;
+        if (_monitorWall is not null)
+        {
+            if (_monitorWall.WindowState == WindowState.Minimized)
+                _monitorWall.WindowState = WindowState.Normal;
+            _monitorWall.Activate();
+            return;
+        }
+
+        _monitorWall = new MonitorWallWindow(ChangeSkin, ToggleModuleAsync, preferredMonitorIndex);
+        _monitorWall.Closed += async (_, _) =>
+        {
+            _monitorWall = null;
+            if (_exiting) return;
+            if (_client is not null && _mainWindow?.ActiveTab != Views.MainWindow.TabKind.ProcessNet)
+            {
+                await _client.SetProcessNetActiveViewAsync(false).ConfigureAwait(true);
+            }
+            UpdateFastTimerCadence();
+            CheckExitIfIdle();
+        };
+
+        _monitorWall.Show();
+        _monitorWall.Activate();
+        _monitorWall.UpdateFastTelemetry(_lastCore, _lastHw);
+        if (_client is not null)
+        {
+            var procOn = _lastState?.Modules.Any(m => m.ModuleId == ModuleId.ProcessNet && m.Enabled) == true;
+            if (procOn) _ = _client.SetProcessNetActiveViewAsync(true);
+        }
+        UpdateFastTimerCadence();
+        _ = RefreshSlowOnceAsync();
+    }
+
+    public async Task ApplyPresetAsync(MonitoringPreset preset)
+    {
+        if (_client is null || _exiting) return;
+
+        HashSet<ModuleId> targetModules = preset switch
+        {
+            MonitoringPreset.DailyLite => [ModuleId.CorePerf],
+            MonitoringPreset.GamingHud => [ModuleId.CorePerf, ModuleId.Hardware],
+            MonitoringPreset.DualScreenWall => [ModuleId.CorePerf, ModuleId.Hardware, ModuleId.ProcessNet],
+            MonitoringPreset.FullPro =>
+            [
+                ModuleId.CorePerf, ModuleId.Hardware, ModuleId.ProcessNet,
+                ModuleId.Activity, ModuleId.Telemetry, ModuleId.Automation, ModuleId.WebMirror
+            ],
+            _ => [ModuleId.CorePerf]
+        };
+
+        _config.Surfaces.ShowTray = true;
+        _config.Surfaces.ShowTaskbarStrip = true;
+        _config.Surfaces.ShowFloatingWidget = false;
+        _config.Surfaces.ShowGameHud = preset == MonitoringPreset.GamingHud;
+        if (preset == MonitoringPreset.GamingHud)
+        {
+            _config.Surfaces.HudMode = "AutoSwitch";
+        }
+        _config.AdaptiveBackgroundThrottle = preset is MonitoringPreset.DailyLite or MonitoringPreset.GamingHud;
+
+        await UpdateConfigAsync(_config).ConfigureAwait(true);
+
+        var current = _lastState?.Modules ?? [];
+        foreach (var desc in ModuleCatalog.All)
+        {
+            var want = targetModules.Contains(desc.Id);
+            var existing = current.FirstOrDefault(m => m.ModuleId == desc.Id);
+            if (existing is null || existing.Enabled != want)
+            {
+                await _client.SetModuleEnabledAsync(desc.Id, want).ConfigureAwait(true);
+            }
+        }
+
+        if (preset == MonitoringPreset.DualScreenWall)
+        {
+            OpenMonitorWall();
+        }
+        else
+        {
+            await RefreshSlowOnceAsync().ConfigureAwait(true);
+        }
     }
 
     private void UpdateSurfaces(SurfaceConfig surfaces)
@@ -531,6 +659,7 @@ public partial class App : Application
         _floatingWidget?.Close();
         _taskbarStrip?.Close();
         _gameHud?.Close();
+        _monitorWall?.Close();
         _mainWindow?.Close();
         _client?.Dispose();
         _singleInstanceMutex?.Dispose();

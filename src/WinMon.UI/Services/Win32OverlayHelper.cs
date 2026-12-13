@@ -64,6 +64,95 @@ public static class Win32OverlayHelper
     [DllImport("shell32.dll")]
     private static extern int SHQueryUserNotificationState(out int pquns);
 
+    private delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref RECT lprcMonitor, IntPtr dwData);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr lprcClip, MonitorEnumProc lpfnEnum, IntPtr dwData);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    [DllImport("shcore.dll")]
+    private static extern int GetDpiForMonitor(IntPtr hMonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    public sealed record MonitorBoundsInfo(int Index, bool IsPrimary, Rect BoundsDip, int LeftPx, int TopPx, int WidthPx, int HeightPx);
+
+    public static void MoveWindowToMonitor(Window window, MonitorBoundsInfo monitor)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd != IntPtr.Zero && monitor.WidthPx > 0 && monitor.HeightPx > 0)
+        {
+            const uint SwpNoZOrder = 0x0004;
+            SetWindowPos(hwnd, IntPtr.Zero, monitor.LeftPx, monitor.TopPx, monitor.WidthPx, monitor.HeightPx, SwpNoZOrder);
+        }
+        else
+        {
+            window.Left = monitor.BoundsDip.Left;
+            window.Top = monitor.BoundsDip.Top;
+            window.Width = monitor.BoundsDip.Width;
+            window.Height = monitor.BoundsDip.Height;
+        }
+    }
+
+    public static List<MonitorBoundsInfo> GetMonitors()
+    {
+        var list = new List<MonitorBoundsInfo>();
+        var idx = 0;
+
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr hMon, IntPtr _, ref RECT _, IntPtr _) =>
+        {
+            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+            if (GetMonitorInfo(hMon, ref mi))
+            {
+                uint dpiX = 96;
+                try
+                {
+                    if (GetDpiForMonitor(hMon, 0, out var dx, out _) == 0 && dx >= 96)
+                    {
+                        dpiX = dx;
+                    }
+                }
+                catch
+                {
+                    dpiX = 96;
+                }
+
+                var scale = dpiX / 96.0;
+                var wPx = mi.rcMonitor.Right - mi.rcMonitor.Left;
+                var hPx = mi.rcMonitor.Bottom - mi.rcMonitor.Top;
+                var bounds = new Rect(
+                    mi.rcMonitor.Left / scale,
+                    mi.rcMonitor.Top / scale,
+                    wPx / scale,
+                    hPx / scale);
+                var isPrimary = (mi.dwFlags & 1) != 0;
+                list.Add(new MonitorBoundsInfo(idx++, isPrimary, bounds, mi.rcMonitor.Left, mi.rcMonitor.Top, wPx, hPx));
+            }
+            return true;
+        }, IntPtr.Zero);
+
+        if (list.Count == 0)
+        {
+            var pw = (int)SystemParameters.PrimaryScreenWidth;
+            var ph = (int)SystemParameters.PrimaryScreenHeight;
+            list.Add(new MonitorBoundsInfo(0, true, new Rect(0, 0, pw, ph), 0, 0, pw, ph));
+        }
+
+        return list;
+    }
+
     public static void ApplyWindowCornerPreference(Window window, bool sharpCorners)
     {
         var hwnd = new WindowInteropHelper(window).Handle;

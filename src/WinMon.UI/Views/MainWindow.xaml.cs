@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private readonly SettingsPage _settingsPage;
     private readonly Action<TabKind> _onTabChanged;
     private readonly Action<SkinId> _onSkinChanged;
+    private readonly Action _onOpenMonitorWall;
 
     public TabKind ActiveTab { get; private set; } = TabKind.Overview;
 
@@ -47,11 +48,14 @@ public partial class MainWindow : Window
         Func<AppConfig, Task> onConfigUpdated,
         Func<Task> onRestoreBios,
         Action onRunWizard,
-        Action<TabKind> onTabChanged)
+        Action<TabKind> onTabChanged,
+        Func<MonitoringPreset, Task> onApplyPreset,
+        Action onOpenMonitorWall)
     {
         InitializeComponent();
         _onTabChanged = onTabChanged;
         _onSkinChanged = onSkinChanged;
+        _onOpenMonitorWall = onOpenMonitorWall;
 
         _overviewPage = new OverviewPage();
         _hardwarePage = new HardwarePage(onToggleModule, onConfigUpdated, onRestoreBios);
@@ -61,7 +65,7 @@ public partial class MainWindow : Window
         _netProbePage = new NetProbePage(onToggleModule, onConfigUpdated, client);
         _historyPage = new HistoryPage(onToggleModule, client);
         _alertsPage = new AlertsPage(onToggleModule, onConfigUpdated, client);
-        _modulesPage = new ModulesPage(onToggleModule, onSurfaceChanged);
+        _modulesPage = new ModulesPage(onToggleModule, onSurfaceChanged, onApplyPreset, onOpenMonitorWall);
         _settingsPage = new SettingsPage(client, onSkinChanged, cfg => _ = onConfigUpdated(cfg), onRunWizard);
 
         PageHost.Content = _overviewPage;
@@ -179,6 +183,8 @@ public partial class MainWindow : Window
 
     private void BtnMaximize_Click(object sender, RoutedEventArgs e)
         => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void BtnMonitorWall_Click(object sender, RoutedEventArgs e) => _onOpenMonitorWall();
 
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
 }
