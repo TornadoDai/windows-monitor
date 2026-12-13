@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private readonly ModulesPage _modulesPage;
     private readonly SettingsPage _settingsPage;
     private readonly Action<TabKind> _onTabChanged;
+    private readonly Action<SkinId> _onSkinChanged;
 
     public TabKind ActiveTab { get; private set; } = TabKind.Overview;
 
@@ -50,6 +51,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _onTabChanged = onTabChanged;
+        _onSkinChanged = onSkinChanged;
 
         _overviewPage = new OverviewPage();
         _hardwarePage = new HardwarePage(onToggleModule, onConfigUpdated, onRestoreBios);
@@ -65,6 +67,7 @@ public partial class MainWindow : Window
         PageHost.Content = _overviewPage;
         TxtPageTitle.Text = "概览";
         UpdateSidebarMeta(ThemeManager.CurrentSkin);
+        SourceInitialized += (_, _) => Win32OverlayHelper.ApplyWindowCornerPreference(this, ThemeManager.CurrentSkin == SkinId.CyberCockpit);
         ThemeManager.SkinChanged += UpdateSidebarMeta;
         Closed += (_, _) => ThemeManager.SkinChanged -= UpdateSidebarMeta;
     }
@@ -95,6 +98,17 @@ public partial class MainWindow : Window
             _ => "精密深色"
         };
         TxtSidebarRole.Text = ElevationHelper.IsAdministrator() ? "管理员权限" : "标准权限";
+        QuickSkinDark.IsChecked = skin == SkinId.PrecisionDark;
+        QuickSkinCyber.IsChecked = skin == SkinId.CyberCockpit;
+        QuickSkinLight.IsChecked = skin == SkinId.PrecisionLight;
+        Win32OverlayHelper.ApplyWindowCornerPreference(this, skin == SkinId.CyberCockpit);
+    }
+
+    private void QuickSkin_Click(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(sender, QuickSkinCyber)) _onSkinChanged(SkinId.CyberCockpit);
+        else if (ReferenceEquals(sender, QuickSkinLight)) _onSkinChanged(SkinId.PrecisionLight);
+        else _onSkinChanged(SkinId.PrecisionDark);
     }
 
     public void UpdateFastTelemetry(CorePerfSnapshot core, HardwareSnapshot hw)

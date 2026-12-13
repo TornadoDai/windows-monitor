@@ -26,7 +26,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Full-Height Apple Sidebar -->
+            <!-- Full-Height Sidebar -->
             <Border Grid.Column="0"
                     Background="{DynamicResource BrushSidebarBg}"
                     BorderBrush="{DynamicResource BrushStep6}"
@@ -40,7 +40,7 @@
 
                     <!-- Brand Header -->
                     <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,14,0">
-                        <Border Width="24" Height="24" CornerRadius="6" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,10,0">
+                        <Border Width="24" Height="24" CornerRadius="{DynamicResource RadiusControl}" Background="{DynamicResource BrushAccent3}" BorderBrush="{DynamicResource BrushAccent6}" BorderThickness="0.5" Margin="0,0,10,0">
                             <Path Width="12" Height="12" Stretch="Uniform"
                                   Stroke="{DynamicResource BrushAccent11}" StrokeThickness="1.7"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
@@ -80,28 +80,55 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!-- Sidebar Footer -->
-                    <Border Grid.Row="2" Margin="12,0,12,12" Padding="10,8" CornerRadius="6"
-                            Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5">
-                        <Grid>
-                            <TextBlock x:Name="TxtSidebarSkin" Text="精密深色" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                    <!-- Sidebar Footer: Instant 3-Skin Segmented Switcher + Role -->
+                    <StackPanel Grid.Row="2" Margin="12,0,12,12">
+                        <Border Style="{StaticResource SegmentedTrackStyle}" Margin="0,0,0,8">
+                            <UniformGrid Columns="3">
+                                <RadioButton x:Name="QuickSkinDark" GroupName="QuickSkin" Content="深色" Style="{StaticResource SegmentedRadioStyle}" Padding="6,4" Click="QuickSkin_Click" />
+                                <RadioButton x:Name="QuickSkinCyber" GroupName="QuickSkin" Content="赛博" Style="{StaticResource SegmentedRadioStyle}" Padding="6,4" Click="QuickSkin_Click" />
+                                <RadioButton x:Name="QuickSkinLight" GroupName="QuickSkin" Content="浅色" Style="{StaticResource SegmentedRadioStyle}" Padding="6,4" Click="QuickSkin_Click" />
+                            </UniformGrid>
+                        </Border>
+
+                        <Grid Margin="4,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Width="6" Height="6" CornerRadius="3" Background="{DynamicResource BrushSuccess9}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TxtSidebarSkin" Text="精密深色" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                            </StackPanel>
                             <TextBlock x:Name="TxtSidebarRole" Text="管理员权限" FontSize="12" Foreground="{DynamicResource BrushStep11}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
-                    </Border>
+                    </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- Main Content Area -->
+            <!-- Main Content Area with Cyberpunk Tactical Grid Backdrop -->
             <Grid Grid.Column="1" Background="{DynamicResource BrushStep1}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="54" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
+                <Border Grid.RowSpan="2" Background="{DynamicResource BrushCanvasGrid}" IsHitTestVisible="False" />
+
+                <!-- Cyber Top Neon Edge Strip -->
+                <Rectangle Grid.Row="0" Height="1.5" VerticalAlignment="Top" Fill="{DynamicResource BrushHeaderHighlight}" IsHitTestVisible="False" />
+
                 <!-- Page Header & Window Chrome -->
                 <Border Grid.Row="0" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0,0,0,0.5" Padding="24,0,14,0">
                     <Grid>
-                        <TextBlock x:Name="TxtPageTitle" Text="概览" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtPageTitle" Text="概览" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" />
+                            <Border Visibility="{DynamicResource CyberHudVisibility}"
+                                    Background="{DynamicResource BrushCyberTagBg}"
+                                    BorderBrush="{DynamicResource BrushAccent6}"
+                                    BorderThickness="0.5"
+                                    CornerRadius="{DynamicResource RadiusInner}"
+                                    Padding="8,2"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="NIGHT CITY HUD // LIVE" FontFamily="{DynamicResource ThemeHeroFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushCyberTagFg}" />
+                            </Border>
+                        </StackPanel>
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                             <Button x:Name="BtnMinimize" Style="{StaticResource ChromeButtonStyle}" Margin="0,0,4,0" Click="BtnMinimize_Click">

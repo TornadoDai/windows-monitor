@@ -5,6 +5,8 @@ using WinMon.Contracts.Config;
 using WinMon.Contracts.Hardware;
 using WinMon.Contracts.Ipc;
 using WinMon.Contracts.Modules;
+using WinMon.UI.Controls;
+using WinMon.UI.Services;
 
 namespace WinMon.UI.Views.Pages;
 
@@ -19,6 +21,7 @@ public partial class HardwarePage : UserControl
     private readonly Func<Task> _onRestoreBios;
     private AppConfig _config = new();
     private HardwareDetailsDto? _lastDetails;
+    private double _lastCpuTemp;
 
     public HardwarePage(
         Func<ModuleId, bool, Task> onToggleModule,
@@ -29,7 +32,18 @@ public partial class HardwarePage : UserControl
         _onToggleModule = onToggleModule;
         _onSaveConfig = onSaveConfig;
         _onRestoreBios = onRestoreBios;
-        SizeChanged += (_, _) => RenderFanCurve();
+        Loaded += (_, _) =>
+        {
+            ThemeManager.SkinChanged += OnSkinChanged;
+            RenderFanCurve();
+        };
+        Unloaded += (_, _) => ThemeManager.SkinChanged -= OnSkinChanged;
+    }
+
+    private void OnSkinChanged(SkinId _)
+    {
+        if (Dispatcher.CheckAccess()) RenderFanCurve();
+        else Dispatcher.InvokeAsync(RenderFanCurve);
     }
 
     public void SetModuleEnabled(bool enabled)
@@ -63,6 +77,11 @@ public partial class HardwarePage : UserControl
         TxtPrimaryFan.Text = snap.PrimaryFanRpm > 0 ? $"{snap.PrimaryFanRpm:F0} RPM" : "-- RPM";
         TxtGpuFan.Text = snap.GpuFanRpm > 0 ? $"GPU {snap.GpuFanRpm:F0} RPM" : "GPU -- RPM";
         OverheatBanner.Visibility = snap.OverheatOverrideActive == 1 ? Visibility.Visible : Visibility.Collapsed;
+        _lastCpuTemp = snap.CpuPackageTempC;
+        if (ViewFanCurve.Visibility == Visibility.Visible)
+        {
+            RenderFanCurve();
+        }
     }
 
     public void UpdateDetails(HardwareDetailsDto details)
@@ -132,29 +151,44 @@ public partial class HardwarePage : UserControl
 
         var pts = rules[0].Points.OrderBy(p => p.TempC).ToList();
         CurvePointsList.ItemsSource = pts.Select(p => new CurvePointVm($"{p.TempC:F0} °C", $"{p.Percent:F0}%")).ToList();
+        if (pts.Count == 0) return;
 
-        var w = CurveHost.ActualWidth;
-        var h = CurveHost.ActualHeight;
-        if (w <= 10 || h <= 10 || pts.Count == 0) return;
-
-        var linePts = new PointCollection();
-        var areaPts = new PointCollection();
-        var baseline = h - 4;
-        areaPts.Add(new Point(4, baseline));
-
+        var values = new List<double>(16);
         for (float t = 20; t <= 95; t += 5)
         {
-            var pct = FanCurveEvaluator.InterpolateCurve(pts, t);
-            var x = ((t - 20.0) / 75.0) * (w - 8) + 4;
-            var y = h - (pct / 100.0) * (h - 12) - 6;
-            var pt = new Point(x, y);
-            linePts.Add(pt);
-            areaPts.Add(pt);
+            values.Add(FanCurveEvaluator.InterpolateCurve(pts, t));
         }
 
-        areaPts.Add(new Point(w - 4, baseline));
-        FanCurveLine.Points = linePts;
-        FanCurveArea.Points = areaPts;
+        FanChart.EnableNeonGlow = TryFindResource("ChartEnableNeonGlow") is true;
+        FanChart.MinY = 0;
+        FanChart.MaxY = 100;
+        FanChart.YAxisUnit = "%";
+        FanChart.XAxisLabels = ["20°C", "39°C", "58°C", "76°C", "95°C"];
+        if (_lastCpuTemp > 10)
+        {
+            FanChart.VerticalMarkerRatio = Math.Clamp((_lastCpuTemp - 20.0) / 75.0, 0, 1);
+            FanChart.VerticalMarkerText = $"当前 {_lastCpuTemp:F0}°C";
+        }
+        else
+        {
+            FanChart.VerticalMarkerRatio = null;
+            FanChart.VerticalMarkerText = null;
+        }
+
+        var stroke = TryFindResource("BrushAccent9") as Brush ?? Brushes.DeepSkyBlue;
+        var fill = TryFindResource("BrushChartCpuArea") as Brush ?? Brushes.Transparent;
+        FanChart.Series =
+        [
+            new ChartSeries
+            {
+                Name = "目标转速",
+                Unit = "%",
+                Values = values,
+                Stroke = stroke,
+                Fill = fill,
+                ShowPointDots = true
+            }
+        ];
     }
 
     private void Seg_Checked(object sender, RoutedEventArgs e)

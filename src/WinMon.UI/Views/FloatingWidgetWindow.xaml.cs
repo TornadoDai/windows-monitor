@@ -50,13 +50,16 @@ public partial class FloatingWidgetWindow : Window
     public void UpdateTelemetry(CorePerfSnapshot core, HardwareSnapshot hw)
     {
         TxtCpuLoad.Text = $"{core.CpuTotalPercent:F1}%";
+        BarCpu.Value = Math.Clamp(core.CpuTotalPercent, 0, 100);
         TxtCpuTemp.Text = hw.CpuPackageTempC > 0 ? $"{hw.CpuPackageTempC:F0} °C" : "-- °C";
 
         var memPct = core.MemTotalBytes > 0 ? (core.MemUsedBytes * 100.0 / core.MemTotalBytes) : 0;
         TxtMemPercent.Text = $"{memPct:F0}%";
+        BarMem.Value = Math.Clamp(memPct, 0, 100);
         TxtMemUsed.Text = FormatHelper.FormatBytes(core.MemUsedBytes);
 
         TxtGpuLoad.Text = $"{core.Gpu3DPercent:F1}%";
+        BarGpu.Value = Math.Clamp(core.Gpu3DPercent, 0, 100);
         TxtGpuTemp.Text = hw.GpuCoreTempC > 0 ? $"{hw.GpuCoreTempC:F0} °C" : "-- °C";
 
         TxtNetRx.Text = $"↓ {FormatHelper.FormatSpeed(core.NetRxBytesPerSec)}";

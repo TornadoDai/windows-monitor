@@ -102,10 +102,10 @@ public partial class App : Application
         Directory.CreateDirectory(outDir);
 
         var origSkin = _config.Skin;
-        // Let live CorePerf populate a few sparkline samples
-        for (var i = 0; i < 6; i++)
+        // Collect sufficient live CorePerf samples so smooth Bezier charts fill cleanly across the canvas
+        for (var i = 0; i < 16; i++)
         {
-            await Task.Delay(550).ConfigureAwait(true);
+            await Task.Delay(260).ConfigureAwait(true);
             RefreshFastOnce();
         }
         await RefreshSlowOnceAsync().ConfigureAwait(true);
@@ -135,11 +135,45 @@ public partial class App : Application
         await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionDark, "01_overview_precision_dark.png").ConfigureAwait(true);
         await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.CyberCockpit, "02_overview_cyber_cockpit.png").ConfigureAwait(true);
         await CaptureAsync(Views.MainWindow.TabKind.Overview, SkinId.PrecisionLight, "03_overview_precision_light.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Modules, SkinId.PrecisionDark, "04_modules_precision_dark.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Settings, SkinId.PrecisionDark, "05_settings_precision_dark.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Settings, SkinId.CyberCockpit, "06_settings_cyber_cockpit.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.Hardware, SkinId.PrecisionDark, "07_hardware_precision_dark.png").ConfigureAwait(true);
-        await CaptureAsync(Views.MainWindow.TabKind.ProcessNet, SkinId.PrecisionDark, "08_process_precision_dark.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Settings, SkinId.CyberCockpit, "04_settings_cyber_cockpit.png").ConfigureAwait(true);
+        await CaptureAsync(Views.MainWindow.TabKind.Modules, SkinId.PrecisionDark, "05_modules_precision_dark.png").ConfigureAwait(true);
+
+        // Render offscreen TaskbarStripWindow directly with alpha channel to verify true transparency
+        var strip = new Views.TaskbarStripWindow(0, autoDock: false)
+        {
+            ShowActivated = false,
+            Left = -10000,
+            Top = -10000
+        };
+        strip.Show();
+        strip.UpdateTelemetry(new WinMon.Contracts.Ipc.CorePerfSnapshot
+        {
+            CpuTotalPercent = 14.2f,
+            MemTotalBytes = 33_718_000_000UL,
+            MemUsedBytes = 15_510_000_000UL,
+            NetRxBytesPerSec = 12_800_000,
+            NetTxBytesPerSec = 390_000
+        });
+        strip.Measure(new Size(strip.Width, strip.Height));
+        strip.Arrange(new Rect(0, 0, strip.Width, strip.Height));
+        strip.UpdateLayout();
+        await Dispatcher.Yield(DispatcherPriority.Render);
+
+        var stripRtb = new RenderTargetBitmap((int)strip.Width, (int)strip.Height, 96, 96, PixelFormats.Pbgra32);
+        stripRtb.Render(strip.Content as Visual ?? strip);
+        var px = new byte[4];
+        stripRtb.CopyPixels(new Int32Rect(0, 0, 1, 1), px, 4, 0);
+        if (px[3] != 0)
+        {
+            throw new InvalidOperationException($"TaskbarStrip background is not transparent (corner alpha={px[3]})");
+        }
+        var stripEnc = new PngBitmapEncoder();
+        stripEnc.Frames.Add(BitmapFrame.Create(stripRtb));
+        await using (var sfs = File.Create(Path.Combine(outDir, "06_taskbar_strip_transparent.png")))
+        {
+            stripEnc.Save(sfs);
+        }
+        strip.Close();
 
         ThemeManager.ApplySkin(origSkin);
     }

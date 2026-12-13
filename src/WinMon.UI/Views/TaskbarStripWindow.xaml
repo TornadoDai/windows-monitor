@@ -9,25 +9,39 @@
         ShowInTaskbar="False"
         ShowActivated="False"
         ResizeMode="NoResize"
-        Width="292"
-        Height="28"
+        Width="206"
+        Height="36"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
-    <Border Background="{DynamicResource BrushStep2}"
-            BorderBrush="{DynamicResource BrushStep6}"
-            BorderThickness="0.5"
-            CornerRadius="6"
-            Padding="10,4">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="CPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,4,0" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtCpu" Text="0%" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" Margin="0,0,10,0" VerticalAlignment="Center" />
+    <Grid Background="Transparent" Margin="4,1" VerticalAlignment="Center">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="106" />
+            <ColumnDefinition Width="92" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-            <TextBlock Text="MEM" FontSize="12" Foreground="{DynamicResource BrushStep11}" Margin="0,0,4,0" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtMem" Text="0%" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" Margin="0,0,10,0" VerticalAlignment="Center" />
+        <Grid Grid.Row="0" Grid.Column="0" Margin="0,0,10,1">
+            <TextBlock x:Name="TxtUpArrow" Text="↑" Style="{StaticResource TabularCaptionStyle}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+            <TextBlock x:Name="TxtUp" Text="0 KB/s" Style="{StaticResource TabularCaptionStyle}" FontWeight="Medium" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" />
+        </Grid>
 
-            <TextBlock x:Name="TxtDown" Text="↓ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,0,8,0" VerticalAlignment="Center" />
-            <TextBlock x:Name="TxtUp" Text="↑ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-        </StackPanel>
-    </Border>
+        <Grid Grid.Row="1" Grid.Column="0" Margin="0,1,10,0">
+            <TextBlock x:Name="TxtDownArrow" Text="↓" Style="{StaticResource TabularCaptionStyle}" VerticalAlignment="Center" HorizontalAlignment="Left" />
+            <TextBlock x:Name="TxtDown" Text="0 KB/s" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" Margin="12,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right" />
+        </Grid>
+
+        <Grid Grid.Row="0" Grid.Column="1" Margin="0,0,0,1">
+            <TextBlock x:Name="LblCpu" Text="CPU" Style="{StaticResource TabularCaptionStyle}" FontWeight="Medium" VerticalAlignment="Center" HorizontalAlignment="Left" />
+            <TextBlock x:Name="TxtCpu" Text="0%" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
+        </Grid>
+
+        <Grid Grid.Row="1" Grid.Column="1" Margin="0,1,0,0">
+            <TextBlock x:Name="LblMem" Text="MEM" Style="{StaticResource TabularCaptionStyle}" FontWeight="Medium" VerticalAlignment="Center" HorizontalAlignment="Left" />
+            <TextBlock x:Name="TxtMem" Text="0%" Style="{StaticResource TabularCaptionStyle}" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
+        </Grid>
+    </Grid>
 </Window>

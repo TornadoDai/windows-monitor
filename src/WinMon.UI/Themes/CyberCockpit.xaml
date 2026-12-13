@@ -1,46 +1,55 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
-    <!-- Radix UI Colors: Mauve Dark + Cyan Dark + Iris Dark + Jade/Amber/Ruby Dark -->
-    <Color x:Key="ColorStep1">#121113</Color>
-    <Color x:Key="ColorStep2">#1A191B</Color>
-    <Color x:Key="ColorStep3">#232225</Color>
-    <Color x:Key="ColorStep4">#2B292D</Color>
-    <Color x:Key="ColorStep5">#323035</Color>
-    <Color x:Key="ColorStep6">#3C393F</Color>
-    <Color x:Key="ColorStep7">#49474E</Color>
-    <Color x:Key="ColorStep8">#625F69</Color>
-    <Color x:Key="ColorStep11">#B5B2BC</Color>
-    <Color x:Key="ColorStep12">#EEEEF0</Color>
+    <!-- Cyberpunk HUD (Night City Void + Tactical Grid + Neon Cyan / Magenta / Matrix Green / Cyber Yellow) -->
+    <CornerRadius x:Key="RadiusCard">2</CornerRadius>
+    <CornerRadius x:Key="RadiusControl">2</CornerRadius>
+    <CornerRadius x:Key="RadiusInner">2</CornerRadius>
+    <CornerRadius x:Key="RadiusBar">1</CornerRadius>
+    <Visibility x:Key="CyberHudVisibility">Visible</Visibility>
+    <sys:Boolean x:Key="ChartEnableNeonGlow">True</sys:Boolean>
+    <FontFamily x:Key="ThemeHeroFont">Cascadia Mono, Consolas, Segoe UI, Microsoft YaHei UI</FontFamily>
 
-    <Color x:Key="ColorAccent3">#0D2B36</Color>
-    <Color x:Key="ColorAccent6">#14576D</Color>
-    <Color x:Key="ColorAccent9">#00A2C7</Color>
-    <Color x:Key="ColorAccent11">#4CCCE6</Color>
-    <Color x:Key="ColorAccent12">#B6ECF7</Color>
+    <Color x:Key="ColorStep1">#06070F</Color>
+    <Color x:Key="ColorStep2">#0B0E1D</Color>
+    <Color x:Key="ColorStep3">#11162B</Color>
+    <Color x:Key="ColorStep4">#171E3A</Color>
+    <Color x:Key="ColorStep5">#1D2647</Color>
+    <Color x:Key="ColorStep6">#1E5F7B</Color>
+    <Color x:Key="ColorStep7">#2980A3</Color>
+    <Color x:Key="ColorStep8">#3CA8CC</Color>
+    <Color x:Key="ColorStep11">#8EA4C8</Color>
+    <Color x:Key="ColorStep12">#E8F9FF</Color>
 
-    <Color x:Key="ColorSecondary9">#5B5BD6</Color>
-    <Color x:Key="ColorSecondary11">#B1A9FF</Color>
+    <Color x:Key="ColorAccent3">#092E3E</Color>
+    <Color x:Key="ColorAccent6">#00A8C6</Color>
+    <Color x:Key="ColorAccent9">#00F0FF</Color>
+    <Color x:Key="ColorAccent11">#4DF4FF</Color>
+    <Color x:Key="ColorAccent12">#C9FBFF</Color>
 
-    <Color x:Key="ColorSuccess3">#122D28</Color>
-    <Color x:Key="ColorSuccess6">#226154</Color>
-    <Color x:Key="ColorSuccess9">#29A383</Color>
-    <Color x:Key="ColorSuccess11">#1FD8A4</Color>
+    <Color x:Key="ColorSecondary9">#FF2A85</Color>
+    <Color x:Key="ColorSecondary11">#FF70AD</Color>
 
-    <Color x:Key="ColorWarning3">#302008</Color>
-    <Color x:Key="ColorWarning6">#694910</Color>
-    <Color x:Key="ColorWarning9">#FFC53D</Color>
-    <Color x:Key="ColorWarning11">#FFCA16</Color>
+    <Color x:Key="ColorSuccess3">#0A2F22</Color>
+    <Color x:Key="ColorSuccess6">#0F7A52</Color>
+    <Color x:Key="ColorSuccess9">#00FF9F</Color>
+    <Color x:Key="ColorSuccess11">#66FFC4</Color>
 
-    <Color x:Key="ColorDanger3">#3D1620</Color>
-    <Color x:Key="ColorDanger6">#7D2A3F</Color>
-    <Color x:Key="ColorDanger9">#E54666</Color>
-    <Color x:Key="ColorDanger11">#FF949D</Color>
+    <Color x:Key="ColorWarning3">#332E06</Color>
+    <Color x:Key="ColorWarning6">#8C7D0C</Color>
+    <Color x:Key="ColorWarning9">#FCEE0A</Color>
+    <Color x:Key="ColorWarning11">#FFF452</Color>
 
-    <Color x:Key="ColorWidgetGlass">#EB1A191B</Color>
-    <Color x:Key="ColorAreaCpuFill">#2B00A2C7</Color>
-    <Color x:Key="ColorAreaMemFill">#2429A383</Color>
-    <Color x:Key="ColorAreaGpuFill">#265B5BD6</Color>
+    <Color x:Key="ColorDanger3">#3B0A1A</Color>
+    <Color x:Key="ColorDanger6">#911738</Color>
+    <Color x:Key="ColorDanger9">#FF2E54</Color>
+    <Color x:Key="ColorDanger11">#FF7A92</Color>
+
+    <Color x:Key="ColorWidgetGlass">#EC090C19</Color>
+    <Color x:Key="ColorAreaCpuFill">#3600F0FF</Color>
+    <Color x:Key="ColorAreaMemFill">#2E00FF9F</Color>
+    <Color x:Key="ColorAreaGpuFill">#32FF2A85</Color>
 
     <SolidColorBrush x:Key="BrushStep1" Color="{StaticResource ColorStep1}" />
     <SolidColorBrush x:Key="BrushStep2" Color="{StaticResource ColorStep2}" />
@@ -52,8 +61,45 @@
     <SolidColorBrush x:Key="BrushStep8" Color="{StaticResource ColorStep8}" />
     <SolidColorBrush x:Key="BrushStep11" Color="{StaticResource ColorStep11}" />
     <SolidColorBrush x:Key="BrushStep12" Color="{StaticResource ColorStep12}" />
-    <SolidColorBrush x:Key="BrushCardBorder" Color="{StaticResource ColorAccent6}" />
-    <SolidColorBrush x:Key="BrushSidebarBg" Color="{StaticResource ColorStep2}" />
+    <SolidColorBrush x:Key="BrushCardBorder" Color="#1E7394" />
+    <SolidColorBrush x:Key="BrushSidebarBg" Color="#080A16" />
+
+    <LinearGradientBrush x:Key="BrushCardBg" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#121830" Offset="0" />
+        <GradientStop Color="#090C19" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="BrushCardTopSheen" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00F0FF" Offset="0" />
+        <GradientStop Color="#FF2A85" Offset="0.45" />
+        <GradientStop Color="#0000F0FF" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="BrushHeaderHighlight" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00F0FF" Offset="0" />
+        <GradientStop Color="#FF2A85" Offset="0.55" />
+        <GradientStop Color="#FCEE0A" Offset="1" />
+    </LinearGradientBrush>
+
+    <DrawingBrush x:Key="BrushCanvasGrid" TileMode="Tile" Viewport="0,0,28,28" ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <GeometryDrawing>
+                <GeometryDrawing.Pen>
+                    <Pen Brush="#1300F0FF" Thickness="0.6" />
+                </GeometryDrawing.Pen>
+                <GeometryDrawing.Geometry>
+                    <GeometryGroup>
+                        <LineGeometry StartPoint="0,0" EndPoint="28,0" />
+                        <LineGeometry StartPoint="0,0" EndPoint="0,28" />
+                    </GeometryGroup>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <SolidColorBrush x:Key="BrushCyberCorner" Color="#00F0FF" />
+    <SolidColorBrush x:Key="BrushCyberTagBg" Color="#1600F0FF" />
+    <SolidColorBrush x:Key="BrushCyberTagFg" Color="#00F0FF" />
 
     <SolidColorBrush x:Key="BrushAccent3" Color="{StaticResource ColorAccent3}" />
     <SolidColorBrush x:Key="BrushAccent6" Color="{StaticResource ColorAccent6}" />
@@ -80,8 +126,22 @@
     <SolidColorBrush x:Key="BrushDanger11" Color="{StaticResource ColorDanger11}" />
 
     <SolidColorBrush x:Key="BrushWidgetGlass" Color="{StaticResource ColorWidgetGlass}" />
-    <SolidColorBrush x:Key="BrushOnAccent" Color="#FCFCFD" />
+    <SolidColorBrush x:Key="BrushOnAccent" Color="#06070F" />
+    <SolidColorBrush x:Key="BrushSwitchThumb" Color="#FCFCFD" />
     <SolidColorBrush x:Key="BrushAreaCpuFill" Color="{StaticResource ColorAreaCpuFill}" />
     <SolidColorBrush x:Key="BrushAreaMemFill" Color="{StaticResource ColorAreaMemFill}" />
     <SolidColorBrush x:Key="BrushAreaGpuFill" Color="{StaticResource ColorAreaGpuFill}" />
+
+    <LinearGradientBrush x:Key="BrushChartCpuArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#6600F0FF" Offset="0" />
+        <GradientStop Color="#0000F0FF" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushChartMemArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#5900FF9F" Offset="0" />
+        <GradientStop Color="#0000FF9F" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BrushChartGpuArea" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#59FF2A85" Offset="0" />
+        <GradientStop Color="#00FF2A85" Offset="1" />
+    </LinearGradientBrush>
 </ResourceDictionary>

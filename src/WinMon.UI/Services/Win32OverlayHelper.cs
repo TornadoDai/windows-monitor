@@ -55,11 +55,41 @@ public static class Win32OverlayHelper
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
 
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
     [DllImport("shell32.dll")]
     private static extern IntPtr SHAppBarMessage(uint dwMessage, ref APPBARDATA pData);
 
     [DllImport("shell32.dll")]
     private static extern int SHQueryUserNotificationState(out int pquns);
+
+    public static void ApplyWindowCornerPreference(Window window, bool sharpCorners)
+    {
+        var hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        // DWMWA_WINDOW_CORNER_PREFERENCE = 33; DWMWCP_DONOTROUND = 1, DWMWCP_ROUND = 2
+        const int DwmwaWindowCornerPreference = 33;
+        var preference = sharpCorners ? 1 : 2;
+        _ = DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref preference, sizeof(int));
+    }
+
+    public static bool IsSystemTaskbarLight()
+    {
+        try
+        {
+            var val = Microsoft.Win32.Registry.GetValue(
+                @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                "SystemUsesLightTheme",
+                0);
+            return val is not null && Convert.ToInt32(val) == 1;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     public static void ConfigureOverlayWindow(Window window, bool clickThrough)
     {

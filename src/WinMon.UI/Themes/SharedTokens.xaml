@@ -8,23 +8,31 @@
     <sys:Double x:Key="FontSizeHeading">18</sys:Double>
     <sys:Double x:Key="FontSizeHero">28</sys:Double>
 
-    <!-- Concentric radii: outer 8, inner 4 (with padding 4); segmented track 8 / thumb 5 -->
-    <CornerRadius x:Key="RadiusCard">8</CornerRadius>
-    <CornerRadius x:Key="RadiusControl">6</CornerRadius>
-    <CornerRadius x:Key="RadiusInner">4</CornerRadius>
-
     <Thickness x:Key="BorderHairline">0.5</Thickness>
 
+    <!-- Transparent Taskbar Strip adaptive foreground tokens -->
+    <SolidColorBrush x:Key="BrushTaskbarDarkPrimary" Color="#F5F7FA" />
+    <SolidColorBrush x:Key="BrushTaskbarDarkMuted" Color="#B4BCC8" />
+    <SolidColorBrush x:Key="BrushTaskbarDarkAccent" Color="#4DF4FF" />
+    <SolidColorBrush x:Key="BrushTaskbarDarkSuccess" Color="#4ADE80" />
+    <SolidColorBrush x:Key="BrushTaskbarLightPrimary" Color="#111318" />
+    <SolidColorBrush x:Key="BrushTaskbarLightMuted" Color="#525866" />
+    <SolidColorBrush x:Key="BrushTaskbarLightAccent" Color="#0062CC" />
+    <SolidColorBrush x:Key="BrushTaskbarLightSuccess" Color="#15803D" />
+
     <!-- Static Radix swatches for Settings skin preview cards -->
-    <SolidColorBrush x:Key="SwatchPrecisionDarkBg" Color="#111113" />
-    <SolidColorBrush x:Key="SwatchPrecisionDarkCard" Color="#18191B" />
-    <SolidColorBrush x:Key="SwatchPrecisionDarkAccent" Color="#0090FF" />
-    <SolidColorBrush x:Key="SwatchCyberBg" Color="#121113" />
-    <SolidColorBrush x:Key="SwatchCyberCard" Color="#1A191B" />
-    <SolidColorBrush x:Key="SwatchCyberAccent" Color="#00A2C7" />
-    <SolidColorBrush x:Key="SwatchLightBg" Color="#F0F0F3" />
-    <SolidColorBrush x:Key="SwatchLightCard" Color="#FCFCFD" />
-    <SolidColorBrush x:Key="SwatchLightAccent" Color="#0090FF" />
+    <SolidColorBrush x:Key="SwatchPrecisionDarkBg" Color="#0D0E12" />
+    <SolidColorBrush x:Key="SwatchPrecisionDarkCard" Color="#181B22" />
+    <SolidColorBrush x:Key="SwatchPrecisionDarkAccent" Color="#0A84FF" />
+    <SolidColorBrush x:Key="SwatchPrecisionDarkSecondary" Color="#5E5CE6" />
+    <SolidColorBrush x:Key="SwatchCyberBg" Color="#06070F" />
+    <SolidColorBrush x:Key="SwatchCyberCard" Color="#11162B" />
+    <SolidColorBrush x:Key="SwatchCyberAccent" Color="#00F0FF" />
+    <SolidColorBrush x:Key="SwatchCyberSecondary" Color="#FF2A85" />
+    <SolidColorBrush x:Key="SwatchLightBg" Color="#ECEEF2" />
+    <SolidColorBrush x:Key="SwatchLightCard" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SwatchLightAccent" Color="#007AFF" />
+    <SolidColorBrush x:Key="SwatchLightSecondary" Color="#5856D6" />
 
     <!-- Base Window & TextElement Typography -->
     <Style TargetType="TextBlock">
@@ -33,7 +41,7 @@
     </Style>
 
     <Style x:Key="TabularHeroStyle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI, Microsoft YaHei UI" />
+        <Setter Property="FontFamily" Value="{DynamicResource ThemeHeroFont}" />
         <Setter Property="FontSize" Value="28" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
@@ -117,11 +125,11 @@
                     <Grid x:Name="TemplateRoot" SnapsToDevicePixels="True">
                         <Border x:Name="PART_Track"
                                 Background="{TemplateBinding Background}"
-                                CornerRadius="2.5" />
+                                CornerRadius="{DynamicResource RadiusBar}" />
                         <Border x:Name="PART_Indicator"
                                 HorizontalAlignment="Left"
                                 Background="{TemplateBinding Foreground}"
-                                CornerRadius="2.5" />
+                                CornerRadius="{DynamicResource RadiusBar}" />
                     </Grid>
                 </ControlTemplate>
             </Setter.Value>
@@ -149,7 +157,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="6"
+                            CornerRadius="{DynamicResource RadiusControl}"
                             Padding="{TemplateBinding Padding}">
                         <Grid>
                             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
@@ -231,7 +239,7 @@
                                             Background="{DynamicResource BrushStep3}"
                                             BorderBrush="{DynamicResource BrushStep6}"
                                             BorderThickness="0.5"
-                                            CornerRadius="6"
+                                            CornerRadius="{DynamicResource RadiusControl}"
                                             Padding="10,6">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
@@ -278,7 +286,7 @@
                                     Background="{DynamicResource BrushStep2}"
                                     BorderBrush="{DynamicResource BrushStep6}"
                                     BorderThickness="0.5"
-                                    CornerRadius="8"
+                                    CornerRadius="{DynamicResource RadiusInner}"
                                     Padding="4"
                                     Margin="0,4,0,0">
                                 <ScrollViewer SnapsToDevicePixels="True">
@@ -294,20 +302,20 @@
 
     <!-- Cards & Grouped Surfaces -->
     <Style x:Key="FlatCardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource BrushStep2}" />
+        <Setter Property="Background" Value="{DynamicResource BrushCardBg}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BrushCardBorder}" />
         <Setter Property="BorderThickness" Value="0.5" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
         <Setter Property="Padding" Value="16" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
     </Style>
 
     <Style x:Key="GroupedInsetCardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource BrushStep2}" />
+        <Setter Property="Background" Value="{DynamicResource BrushCardBg}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BrushCardBorder}" />
         <Setter Property="BorderThickness" Value="0.5" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
@@ -317,7 +325,7 @@
         <Setter Property="Background" Value="{DynamicResource BrushStep3}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BrushStep6}" />
         <Setter Property="BorderThickness" Value="0.5" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusInner}" />
         <Setter Property="Padding" Value="12,10" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
@@ -341,7 +349,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="6"
+                            CornerRadius="{DynamicResource RadiusControl}"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
@@ -374,7 +382,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="6"
+                            CornerRadius="{DynamicResource RadiusControl}"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
@@ -440,7 +448,7 @@
         <Setter Property="Background" Value="{DynamicResource BrushStep3}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BrushStep6}" />
         <Setter Property="BorderThickness" Value="0.5" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="{DynamicResource RadiusInner}" />
         <Setter Property="Padding" Value="3" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
@@ -458,7 +466,7 @@
                             Background="Transparent"
                             BorderBrush="Transparent"
                             BorderThickness="0.5"
-                            CornerRadius="5"
+                            CornerRadius="{DynamicResource RadiusControl}"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
@@ -493,7 +501,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="Transparent"
                             BorderThickness="0.5"
-                            CornerRadius="6"
+                            CornerRadius="{DynamicResource RadiusControl}"
                             Padding="{TemplateBinding Padding}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path x:Name="IconPath"
@@ -594,7 +602,7 @@
                                 CornerRadius="8"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
-                                Background="{DynamicResource BrushOnAccent}">
+                                Background="{DynamicResource BrushSwitchThumb}">
                             <Border.RenderTransform>
                                 <TranslateTransform x:Name="ThumbTransform" X="0" />
                             </Border.RenderTransform>

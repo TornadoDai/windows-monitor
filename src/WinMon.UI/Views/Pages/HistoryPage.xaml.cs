@@ -3,8 +3,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
+using WinMon.Contracts.Config;
 using WinMon.Contracts.Ipc;
 using WinMon.Contracts.Modules;
+using WinMon.UI.Controls;
 using WinMon.UI.Services;
 
 namespace WinMon.UI.Views.Pages;
@@ -21,7 +23,18 @@ public partial class HistoryPage : UserControl
         InitializeComponent();
         _onToggleModule = onToggleModule;
         _client = client;
-        SizeChanged += (_, _) => RenderChart();
+        Loaded += (_, _) =>
+        {
+            ThemeManager.SkinChanged += OnSkinChanged;
+            RenderChart();
+        };
+        Unloaded += (_, _) => ThemeManager.SkinChanged -= OnSkinChanged;
+    }
+
+    private void OnSkinChanged(SkinId _)
+    {
+        if (Dispatcher.CheckAccess()) RenderChart();
+        else Dispatcher.InvokeAsync(RenderChart);
     }
 
     public void SetModuleEnabled(bool enabled)
@@ -52,8 +65,6 @@ public partial class HistoryPage : UserControl
             TxtAvg.Text = "--";
             TxtMin.Text = "--";
             TxtMax.Text = "--";
-            TxtAxisMax.Text = "--";
-            TxtAxisMin.Text = "--";
             TxtStatusMsg.Text = "暂无样本";
         }
         else
@@ -63,8 +74,6 @@ public partial class HistoryPage : UserControl
             TxtAvg.Text = $"{_points.Average(p => p.AvgValue):F1}";
             TxtMin.Text = $"{minVal:F1}";
             TxtMax.Text = $"{maxVal:F1}";
-            TxtAxisMax.Text = $"{maxVal:F1}";
-            TxtAxisMin.Text = $"{minVal:F1}";
             TxtStatusMsg.Text = $"样本数 {_points.Count}";
         }
         RenderChart();
@@ -72,35 +81,40 @@ public partial class HistoryPage : UserControl
 
     private void RenderChart()
     {
-        var w = ChartHost.ActualWidth;
-        var h = ChartHost.ActualHeight;
-        if (w <= 10 || h <= 10 || _points.Count == 0)
+        HistoryChart.EnableNeonGlow = TryFindResource("ChartEnableNeonGlow") is true;
+        if (_points.Count < 2)
         {
-            HistoryLine.Points = [];
-            HistoryArea.Points = [];
+            HistoryChart.Series = [];
+            HistoryChart.XAxisLabels = [];
             return;
         }
 
-        var min = _points.Min(p => p.AvgValue);
-        var max = _points.Max(p => p.AvgValue);
-        var span = Math.Max(1.0, max - min);
-        var linePts = new PointCollection(_points.Count);
-        var areaPts = new PointCollection(_points.Count + 2);
-        var baseline = h - 4;
-        areaPts.Add(new Point(4, baseline));
+        var metric = (CmbMetric.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "cpu.total";
+        var unit = metric.Contains("temp", StringComparison.OrdinalIgnoreCase) ? "°C"
+            : metric.Contains("bps", StringComparison.OrdinalIgnoreCase) ? "B/s"
+            : "%";
+        HistoryChart.YAxisUnit = unit;
+        HistoryChart.AutoScaleY = true;
 
-        for (var i = 0; i < _points.Count; i++)
-        {
-            var x = _points.Count > 1 ? (i / (double)(_points.Count - 1)) * (w - 8) + 4 : w / 2.0;
-            var norm = (_points[i].AvgValue - min) / span;
-            var y = h - norm * (h - 14) - 7;
-            var pt = new Point(x, y);
-            linePts.Add(pt);
-            areaPts.Add(pt);
-        }
-        areaPts.Add(new Point(w - 4, baseline));
-        HistoryLine.Points = linePts;
-        HistoryArea.Points = areaPts;
+        var firstTime = DateTimeOffset.FromUnixTimeSeconds(_points[0].TimestampUtcSec).ToLocalTime();
+        var midTime = DateTimeOffset.FromUnixTimeSeconds(_points[_points.Count / 2].TimestampUtcSec).ToLocalTime();
+        var lastTime = DateTimeOffset.FromUnixTimeSeconds(_points[^1].TimestampUtcSec).ToLocalTime();
+        var fmt = _granularity == "1h" ? "MM-dd HH:mm" : "HH:mm:ss";
+        HistoryChart.XAxisLabels = [firstTime.ToString(fmt), midTime.ToString(fmt), lastTime.ToString(fmt)];
+
+        var stroke = TryFindResource("BrushAccent9") as Brush ?? Brushes.DeepSkyBlue;
+        var fill = TryFindResource("BrushChartCpuArea") as Brush ?? Brushes.Transparent;
+        HistoryChart.Series =
+        [
+            new ChartSeries
+            {
+                Name = metric,
+                Unit = unit,
+                Values = _points.Select(p => (double)p.AvgValue).ToList(),
+                Stroke = stroke,
+                Fill = fill
+            }
+        ];
     }
 
     private async void BtnEnableModule_Click(object sender, RoutedEventArgs e)

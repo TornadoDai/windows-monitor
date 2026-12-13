@@ -15,71 +15,83 @@
         MouseLeftButtonUp="Window_MouseLeftButtonUp">
 
     <Border Background="{DynamicResource BrushWidgetGlass}"
-            BorderBrush="{DynamicResource BrushStep6}"
+            BorderBrush="{DynamicResource BrushCardBorder}"
             BorderThickness="0.5"
-            CornerRadius="8"
-            Padding="12,10"
-            MinWidth="216">
-        <StackPanel>
-            <Grid Margin="0,0,0,8">
-                <TextBlock Text="{DynamicResource StrAppTitle}"
-                           FontSize="12"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource BrushStep11}"
-                           VerticalAlignment="Center" />
-                <TextBlock x:Name="LockBadge"
-                           Text="已锁定"
-                           FontSize="12"
-                           Foreground="{DynamicResource BrushAccent11}"
-                           HorizontalAlignment="Right"
-                           VerticalAlignment="Center"
-                           Visibility="Collapsed" />
-            </Grid>
+            CornerRadius="{DynamicResource RadiusCard}"
+            Padding="0"
+            MinWidth="226">
+        <Grid>
+            <Rectangle Height="1" VerticalAlignment="Top" Fill="{DynamicResource BrushCardTopSheen}" />
+            <StackPanel Margin="14,12">
+                <Grid Margin="0,0,0,10">
+                    <TextBlock Text="{DynamicResource StrAppTitle}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushStep11}"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="LockBadge"
+                               Text="已锁定"
+                               FontSize="12"
+                               Foreground="{DynamicResource BrushAccent11}"
+                               HorizontalAlignment="Right"
+                               VerticalAlignment="Center"
+                               Visibility="Collapsed" />
+                </Grid>
 
-            <Grid x:Name="RowCpu" Margin="0,0,0,6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="56" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="CPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" x:Name="TxtCpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" x:Name="TxtCpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
-            </Grid>
-
-            <Grid x:Name="RowMemory" Margin="0,0,0,6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="56" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="内存" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" x:Name="TxtMemPercent" Text="0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" x:Name="TxtMemUsed" Text="0 GB" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
-            </Grid>
-
-            <Grid x:Name="RowGpu" Margin="0,0,0,6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="56" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="GPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" x:Name="TxtGpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" x:Name="TxtGpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
-            </Grid>
-
-            <Grid x:Name="RowNetwork">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="56" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="网络" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <TextBlock x:Name="TxtNetRx" Text="↓ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,0,10,0" />
-                    <TextBlock x:Name="TxtNetTx" Text="↑ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                <StackPanel x:Name="RowCpu" Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="52" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="CPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" x:Name="TxtCpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent11}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" x:Name="TxtCpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </Grid>
+                    <ProgressBar x:Name="BarCpu" Height="3" Maximum="100" Value="0" Foreground="{DynamicResource BrushAccent9}" />
                 </StackPanel>
-            </Grid>
-        </StackPanel>
+
+                <StackPanel x:Name="RowMemory" Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="52" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="内存" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" x:Name="TxtMemPercent" Text="0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSuccess11}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" x:Name="TxtMemUsed" Text="0 GB" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </Grid>
+                    <ProgressBar x:Name="BarMem" Height="3" Maximum="100" Value="0" Foreground="{DynamicResource BrushSuccess9}" />
+                </StackPanel>
+
+                <StackPanel x:Name="RowGpu" Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="52" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="GPU" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" x:Name="TxtGpuLoad" Text="0.0%" Style="{StaticResource TabularBodyStyle}" FontWeight="SemiBold" Foreground="{DynamicResource BrushSecondary11}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" x:Name="TxtGpuTemp" Text="-- °C" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    </Grid>
+                    <ProgressBar x:Name="BarGpu" Height="3" Maximum="100" Value="0" Foreground="{DynamicResource BrushSecondary9}" />
+                </StackPanel>
+
+                <Grid x:Name="RowNetwork">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="52" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="网络" FontSize="12" Foreground="{DynamicResource BrushStep11}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <TextBlock x:Name="TxtNetRx" Text="↓ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep12}" Margin="0,0,10,0" />
+                        <TextBlock x:Name="TxtNetTx" Text="↑ 0 KB/s" Style="{StaticResource TabularCaptionStyle}" Foreground="{DynamicResource BrushStep11}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Grid>
     </Border>
 </Window>

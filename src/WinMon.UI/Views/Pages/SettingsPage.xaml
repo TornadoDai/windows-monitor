@@ -15,14 +15,17 @@
                         <RadioButton x:Name="RadSkinPrecisionDark" GroupName="SkinChoice" Margin="0,0,8,0" Cursor="Hand" Click="BtnSkinPrecisionDark_Click">
                             <RadioButton.Template>
                                 <ControlTemplate TargetType="RadioButton">
-                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="8" Padding="10">
+                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="10">
                                         <StackPanel>
-                                            <Border Height="58" CornerRadius="4" Background="{StaticResource SwatchPrecisionDarkBg}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Padding="8" Margin="0,0,0,8">
+                                            <Border Height="64" CornerRadius="6" Background="{StaticResource SwatchPrecisionDarkBg}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Padding="8" Margin="0,0,0,8">
                                                 <Grid>
-                                                    <Border Width="28" HorizontalAlignment="Left" CornerRadius="3" Background="{StaticResource SwatchPrecisionDarkCard}" />
+                                                    <Border Width="28" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource SwatchPrecisionDarkCard}" />
                                                     <StackPanel Margin="36,2,0,0">
-                                                        <Border Height="8" CornerRadius="2" Background="{StaticResource SwatchPrecisionDarkCard}" Margin="0,0,0,6" />
-                                                        <Border Height="10" Width="46" HorizontalAlignment="Left" CornerRadius="3" Background="{StaticResource SwatchPrecisionDarkAccent}" />
+                                                        <Border Height="16" CornerRadius="4" Background="{StaticResource SwatchPrecisionDarkCard}" Margin="0,0,0,6" />
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border Height="10" Width="46" CornerRadius="4" Background="{StaticResource SwatchPrecisionDarkAccent}" Margin="0,0,6,0" />
+                                                            <Border Height="10" Width="28" CornerRadius="4" Background="{StaticResource SwatchPrecisionDarkSecondary}" />
+                                                        </StackPanel>
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
@@ -44,14 +47,18 @@
                         <RadioButton x:Name="RadSkinCyberCockpit" GroupName="SkinChoice" Margin="4,0,4,0" Cursor="Hand" Click="BtnSkinCyberCockpit_Click">
                             <RadioButton.Template>
                                 <ControlTemplate TargetType="RadioButton">
-                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="8" Padding="10">
+                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="10">
                                         <StackPanel>
-                                            <Border Height="58" CornerRadius="4" Background="{StaticResource SwatchCyberBg}" BorderBrush="{StaticResource SwatchCyberAccent}" BorderThickness="0.5" Padding="8" Margin="0,0,0,8">
+                                            <Border Height="64" CornerRadius="2" Background="{StaticResource SwatchCyberBg}" BorderBrush="{StaticResource SwatchCyberAccent}" BorderThickness="0.8" Padding="8" Margin="0,0,0,8">
                                                 <Grid>
-                                                    <Border Width="28" HorizontalAlignment="Left" CornerRadius="3" Background="{StaticResource SwatchCyberCard}" />
+                                                    <Border Width="28" HorizontalAlignment="Left" CornerRadius="2" Background="{StaticResource SwatchCyberCard}" BorderBrush="{StaticResource SwatchCyberAccent}" BorderThickness="0.5" />
                                                     <StackPanel Margin="36,2,0,0">
-                                                        <Border Height="8" CornerRadius="2" Background="{StaticResource SwatchCyberCard}" Margin="0,0,0,6" />
-                                                        <Border Height="10" Width="46" HorizontalAlignment="Left" CornerRadius="3" Background="{StaticResource SwatchCyberAccent}" />
+                                                        <Border Height="2" Background="{StaticResource SwatchCyberSecondary}" Margin="0,0,0,6" />
+                                                        <Border Height="14" CornerRadius="2" Background="{StaticResource SwatchCyberCard}" Margin="0,0,0,6" />
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border Height="8" Width="46" CornerRadius="1" Background="{StaticResource SwatchCyberAccent}" Margin="0,0,6,0" />
+                                                            <Border Height="8" Width="28" CornerRadius="1" Background="{StaticResource SwatchCyberSecondary}" />
+                                                        </StackPanel>
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
@@ -73,14 +80,17 @@
                         <RadioButton x:Name="RadSkinPrecisionLight" GroupName="SkinChoice" Margin="8,0,0,0" Cursor="Hand" Click="BtnSkinPrecisionLight_Click">
                             <RadioButton.Template>
                                 <ControlTemplate TargetType="RadioButton">
-                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="8" Padding="10">
+                                    <Border x:Name="Bd" Background="{DynamicResource BrushStep3}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" CornerRadius="{DynamicResource RadiusControl}" Padding="10">
                                         <StackPanel>
-                                            <Border Height="58" CornerRadius="4" Background="{StaticResource SwatchLightBg}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Padding="8" Margin="0,0,0,8">
+                                            <Border Height="64" CornerRadius="6" Background="{StaticResource SwatchLightBg}" BorderBrush="{DynamicResource BrushStep6}" BorderThickness="0.5" Padding="8" Margin="0,0,0,8">
                                                 <Grid>
-                                                    <Border Width="28" HorizontalAlignment="Left" CornerRadius="3" Background="{StaticResource SwatchLightCard}" />
+                                                    <Border Width="28" HorizontalAlignment="Left" CornerRadius="4" Background="{StaticResource SwatchLightCard}" />
                                                     <StackPanel Margin="36,2,0,0">
-                                                        <Border Height="8" CornerRadius="2" Background="{StaticResource SwatchLightCard}" Margin="0,0,0,6" />
-                                                        <Border Height="10" Width="46" HorizontalAlignment="Left" CornerRadius="3" Background="{StaticResource SwatchLightAccent}" />
+                                                        <Border Height="16" CornerRadius="4" Background="{StaticResource SwatchLightCard}" Margin="0,0,0,6" />
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Border Height="10" Width="46" CornerRadius="4" Background="{StaticResource SwatchLightAccent}" Margin="0,0,6,0" />
+                                                            <Border Height="10" Width="28" CornerRadius="4" Background="{StaticResource SwatchLightSecondary}" />
+                                                        </StackPanel>
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
